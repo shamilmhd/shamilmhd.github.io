@@ -297,26 +297,44 @@ export default function DocVaultAIPage() {
     const pageHeight = pdf.internal.pageSize.getHeight()
     const margin = 20
     const maxWidth = pageWidth - margin * 2
+    const bottom = pageHeight - 18
     let y = 22
-    pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(20)
-    const titleLines = pdf.splitTextToSize(reportTitle || 'Untitled Report', maxWidth)
-    pdf.text(titleLines, margin, y)
-    y += titleLines.length * 9 + 8
-    for (const rawLine of reportContent.split(/\r?\n/)) {
-      const line = rawLine.trim()
-      if (!line) { y += 3; continue }
-      const heading = /^(#{1,3})\s+(.+)$/.exec(line)
-      const bullet = /^[-*]\s+/.test(line)
-      const text = line.replace(/^#{1,3}\s+/, '').replace(/^[-*]\s+/, '• ')
-      const fontSize = heading ? (heading[1].length === 1 ? 16 : heading[1].length === 2 ? 13 : 11) : 10.5
-      pdf.setFont('helvetica', heading ? 'bold' : 'normal')
+
+    const writeWrapped = (value: string, fontSize: number, bold: boolean, indent = 0, gapAfter = 2) => {
+      pdf.setFont('helvetica', bold ? 'bold' : 'normal')
       pdf.setFontSize(fontSize)
-      const wrapped = pdf.splitTextToSize(text, maxWidth - (bullet ? 3 : 0))
+      const lines = pdf.splitTextToSize(value, maxWidth - indent)
       const lineHeight = fontSize * 0.48
-      if (y + wrapped.length * lineHeight + 4 > pageHeight - 18) { pdf.addPage(); y = 20 }
-      pdf.text(wrapped, margin + (bullet ? 3 : 0), y)
-      y += wrapped.length * lineHeight + (heading ? 4 : 2)
+      for (const line of lines) {
+        if (y + lineHeight > bottom) {
+          pdf.addPage()
+          y = 20
+        }
+        pdf.text(line, margin + indent, y)
+        y += lineHeight
+      }
+      y += gapAfter
+    }
+
+    writeWrapped(reportTitle || 'Untitled Report', 20, true, 0, 8)
+    for (const rawLine of reportContent.split(/\\r?\\n/)) {
+      const line = rawLine.trim()
+      if (!line) {
+        y += 3
+        continue
+      }
+      const heading = /^(#{1,3})\\s+(.+)$/.exec(line)
+      const bullet = /^[-*+]\\s+/.test(line)
+      const numbered = /^(\\d+)[.)]\\s+/.exec(line)
+      const text = line
+        .replace(/^#{1,3}\\s+/, '')
+        .replace(/^[-*+]\\s+/, '• ')
+      const fontSize = heading ? (heading[1].length === 1 ? 16 : heading[1].length === 2 ? 13 : 11) : 10.5
+      if (heading && y + fontSize * 0.7 > bottom) {
+        pdf.addPage()
+        y = 20
+      }
+      writeWrapped(numbered ? line : text, fontSize, Boolean(heading), bullet ? 3 : 0, heading ? 4 : 2)
     }
     return pdf.output('blob')
   }
