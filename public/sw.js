@@ -1,9 +1,10 @@
 const CACHE_PREFIX = "doc-vault-";
-const CACHE_NAME = "doc-vault-shell-v3";
+const CACHE_NAME = "doc-vault-shell-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
   "/brand/doc-vault-mark.svg",
+  "/brand/doc-vault-maskable.svg",
   "/brand/doc-vault-logo.svg"
 ];
 
