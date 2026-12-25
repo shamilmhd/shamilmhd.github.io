@@ -276,7 +276,7 @@ export default function DrivePage({onReconnect,userId,userEmail='',openStorageOn
    if(requestId!==loadRequestRef.current)return
    const hiddenIds:string[] = (()=>{try{return JSON.parse(localStorage.getItem(`docvault:hidden:${userEmail}`)||'[]')}catch{return []}})()
    const visiblePage=page.files.filter(file=>!hiddenIds.includes(file.id))
-   setFiles(current=>pageToken?[...current,...visiblePage]:visiblePage)
+   setFiles(current=>{if(!pageToken)return visiblePage;const seen=new Set(current.map(file=>file.id));return [...current,...visiblePage.filter(file=>!seen.has(file.id))]})
    setNextPageToken(page.nextPageToken)
    if(!page.metadataSynced)setNotice('Drive items loaded, but the Doc Vault metadata index could not be updated.')
   }catch(e){
