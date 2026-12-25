@@ -1555,3 +1555,48 @@ html[data-dv-theme="dark"] .workspace-main .quick-action { border-color:var(--fi
 .workspace-sidebar .brand .brand-accent {
   color: #ff9a16;
 }
+
+
+/* Dashboard hero official brand lockup — additive, responsive styling. */
+.workspace .mockup-hero {
+  position: relative;
+  overflow: hidden;
+}
+.workspace .mockup-hero .mockup-brand-logo {
+  position: absolute;
+  top: 50%;
+  right: clamp(18px, 3vw, 42px);
+  width: clamp(112px, 12vw, 168px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: translateY(-50%);
+  border-radius: 22px;
+  box-shadow: 0 12px 34px rgba(3, 12, 29, .22);
+}
+.workspace .mockup-hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: calc(100% - 190px);
+}
+@media (max-width: 720px) {
+  .workspace .mockup-hero .mockup-brand-logo {
+    top: 13px;
+    right: 13px;
+    width: 66px;
+    border-radius: 12px;
+    transform: none;
+  }
+  .workspace .mockup-hero-copy {
+    max-width: 100%;
+    padding-right: 72px;
+  }
+}
+@media (max-width: 420px) {
+  .workspace .mockup-hero .mockup-brand-logo {
+    width: 54px;
+  }
+  .workspace .mockup-hero-copy {
+    padding-right: 60px;
+  }
+}
