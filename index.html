@@ -18,7 +18,8 @@
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })\n            .then((registration) => registration.update())
+          navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
+            .then((registration) => registration.update())
             .catch((error) => console.error("Doc Vault service worker registration failed:", error));
         });
       }
