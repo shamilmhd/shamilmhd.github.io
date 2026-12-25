@@ -166,7 +166,8 @@ export async function uploadDriveFile(
     const end = Math.min(offset + chunkSize, file.size)
     const chunk = file.slice(offset, end)
     const startedAt = performance.now()
-    const { data, error } = await supabase!.functions.invoke<{
+    if (!supabase) throw new Error('Supabase is not configured.')
+    const { data, error } = await supabase.functions.invoke<{
       uploadState: 'incomplete' | 'complete'
       file?: DriveFile
     }>('google-drive', {
