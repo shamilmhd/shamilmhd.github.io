@@ -44,7 +44,7 @@ function zipStored(files: Array<{ name: string; content: string }>): Blob {
 }
 function xmlEscape(value: string): string {
   // XML 1.0 does not permit most control characters, even when escaped.
-  const safe = value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/g, '')
+  const safe = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
   return safe.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
 function inlineRuns(value: string): string {
