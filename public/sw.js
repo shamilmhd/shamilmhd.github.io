@@ -1,5 +1,5 @@
-const CACHE_NAME = "doc-vault-shell-v1";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/doc-vault-icon.svg"];
+const CACHE_NAME = "doc-vault-shell-v2";
+const APP_SHELL = ["/", "/manifest.webmanifest", "/brand/doc-vault-mark.svg", "/brand/doc-vault-logo.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
