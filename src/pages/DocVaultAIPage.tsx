@@ -317,18 +317,18 @@ export default function DocVaultAIPage() {
     }
 
     writeWrapped(reportTitle || 'Untitled Report', 20, true, 0, 8)
-    for (const rawLine of reportContent.split(/\\r?\\n/)) {
+    for (const rawLine of reportContent.split(/\r?\n/)) {
       const line = rawLine.trim()
       if (!line) {
         y += 3
         continue
       }
-      const heading = /^(#{1,3})\\s+(.+)$/.exec(line)
-      const bullet = /^[-*+]\\s+/.test(line)
-      const numbered = /^(\\d+)[.)]\\s+/.exec(line)
+      const heading = /^(#{1,3})\s+(.+)$/.exec(line)
+      const bullet = /^[-*+]\s+/.test(line)
+      const numbered = /^(\d+)[.)]\s+/.exec(line)
       const text = line
-        .replace(/^#{1,3}\\s+/, '')
-        .replace(/^[-*+]\\s+/, '• ')
+        .replace(/^#{1,3}\s+/, '')
+        .replace(/^[-*+]\s+/, '• ')
       const fontSize = heading ? (heading[1].length === 1 ? 16 : heading[1].length === 2 ? 13 : 11) : 10.5
       if (heading && y + fontSize * 0.7 > bottom) {
         pdf.addPage()
