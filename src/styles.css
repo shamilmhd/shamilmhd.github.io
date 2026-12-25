@@ -1600,3 +1600,103 @@ html[data-dv-theme="dark"] .workspace-main .quick-action { border-color:var(--fi
     padding-right: 60px;
   }
 }
+
+
+/* Doc Vault mobile app shell — additive rules; desktop layout remains unchanged. */
+.workspace-mobile-nav { display: none; }
+@media (max-width: 720px) {
+  .workspace {
+    min-height: 100dvh;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  .workspace-sidebar { display: none !important; }
+  .workspace-main {
+    width: 100%;
+    min-height: 100dvh;
+    padding-bottom: 12px;
+  }
+  .workspace-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 58px;
+    min-height: 58px;
+    padding: 0 15px;
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid #e9edf4;
+  }
+  .workspace-header .crumb {
+    min-width: 0;
+    overflow: hidden;
+    color: #26344d;
+    font-size: 13px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace-header .crumb span { color: #a2aabc; }
+  .workspace-header-right { gap: 10px; }
+  .workspace-header-right .drive-connected { display: none; }
+  .workspace-mobile-nav {
+    position: fixed;
+    z-index: 80;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #e8ebf2;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 -8px 28px rgba(26,39,68,.08);
+    backdrop-filter: blur(18px);
+  }
+  .workspace-mobile-nav button {
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: #8791a4;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .workspace-mobile-nav button span {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .workspace-mobile-nav button.active {
+    color: #6545ce;
+    background: #f1edff;
+  }
+  .workspace-mobile-nav button:focus-visible {
+    outline: 2px solid #7650e8;
+    outline-offset: 1px;
+  }
+  .workspace .dashboard-mockup { padding: 14px 12px 24px; }
+  .workspace .mockup-hero { border-radius: 15px; }
+  .workspace .mockup-hero-copy h1 { font-size: clamp(21px, 6vw, 29px); line-height: 1.18; }
+  .workspace .mockup-hero-copy p { font-size: 12px; line-height: 1.55; }
+  .workspace .mockup-stat-card { border-radius: 12px; }
+  .workspace .mockup-quick-row { gap: 8px; }
+  .workspace .mockup-action-primary,
+  .workspace .mockup-action { min-height: 46px; }
+  .workspace .drive-page,
+  .workspace .library-page { padding-left: 12px; padding-right: 12px; }
+}
+@media (max-width: 380px) {
+  .workspace-mobile-nav { padding-right: 4px; padding-left: 4px; }
+  .workspace-mobile-nav button span { font-size: 9px; }
+  .workspace-header { padding-right: 11px; padding-left: 11px; }
+}
