@@ -21,17 +21,27 @@ function Auth() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   async function signInWithGoogle() {
-    if (!supabase) return
-    setBusy(true); setMessage('')
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin,
-        scopes: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly',
-        queryParams: { access_type: 'offline', prompt: 'consent' },
-      },
-    })
-    if (error) { setMessage(error.message); setBusy(false) }
+    if (!supabase) {
+      setMessage('Authentication is not configured. Please contact the administrator.')
+      return
+    }
+    setBusy(true)
+    setMessage('')
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          scopes: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly',
+          queryParams: { access_type: 'offline', prompt: 'consent' },
+        },
+      })
+      if (error) setMessage(error.message)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not start Google sign-in. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
   return <main className="auth-page"><div className="auth-card"><img className="auth-brand-logo" src="/brand/doc-vault-logo.svg" alt="Doc Vault — Secure, Organize, Collaborate" /><h1>Welcome to Doc Vault</h1><p>Sign in with Google to continue. Doc Vault requests Drive file access for uploads and metadata access to list your files.</p>{message&&<div className="auth-message"><AlertCircle size={16}/>{message}</div>}<button className="auth-submit" disabled={busy} onClick={()=>void signInWithGoogle()}>{busy?<LoaderCircle className="spin" size={17}/>:null}Continue with Google</button><small className="auth-note">Drive integration requires the secure Supabase Edge Function setup described in README.</small></div></main>
 }
@@ -216,11 +226,44 @@ export default function App(){
  const requestMatch=window.location.pathname.match(/^\/request\/([a-f0-9-]+)$/i)
  if(requestMatch)return <PublicFileUpload token={requestMatch[1]}/>
  const [session,setSession]=useState<Session|null>(null); const [ready,setReady]=useState(false)
+ const [startupError,setStartupError]=useState('')
  const [credentialSaving,setCredentialSaving]=useState(false); const [credentialError,setCredentialError]=useState('')
  const [reconnectError,setReconnectError]=useState('')
- useEffect(()=>{if(!supabase){setReady(true);return}const {data}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);const refreshToken=consumeGoogleRefreshToken();if(refreshToken){setCredentialSaving(true);setCredentialError('');window.setTimeout(()=>{void saveGoogleRefreshToken(refreshToken).then(()=>setCredentialError('')).catch((error:unknown)=>setCredentialError(error instanceof Error?error.message:'Could not save Google Drive authorization.')).finally(()=>setCredentialSaving(false))},0)}});void supabase.auth.getSession().then(({data:sessionData})=>{setSession(sessionData.session);setReady(true)});return()=>data.subscription.unsubscribe()},[])
- if(!ready)return <main className="auth-page"><LoaderCircle className="spin"/></main>
- if(!isSupabaseConfigured||!supabase)return <main className="auth-page"><div className="auth-card"><h1>Supabase setup needed</h1><p>Check the project URL and public key in .env.local.</p></div></main>
+ useEffect(()=>{
+  if(!supabase){setReady(true);return}
+  let active=true
+  let authEventReceived=false
+  const {data}=supabase.auth.onAuthStateChange((_event,next)=>{
+   authEventReceived=true
+   if(active)setSession(next)
+   const refreshToken=consumeGoogleRefreshToken()
+   if(refreshToken&&active){
+    setCredentialSaving(true)
+    setCredentialError('')
+    window.setTimeout(()=>{
+     if(!active)return
+     void saveGoogleRefreshToken(refreshToken)
+      .then(()=>{if(active)setCredentialError('')})
+      .catch((error:unknown)=>{if(active)setCredentialError(error instanceof Error?error.message:'Could not save Google Drive authorization.')})
+      .finally(()=>{if(active)setCredentialSaving(false)})
+    },0)
+   }
+  })
+  void supabase.auth.getSession()
+   .then(({data:sessionData,error})=>{
+    if(!active)return
+    if(error)setStartupError(error.message)
+    if(!authEventReceived)setSession(sessionData.session)
+   })
+   .catch((error:unknown)=>{
+    if(active)setStartupError(error instanceof Error?error.message:'Could not restore your sign-in session.')
+   })
+   .finally(()=>{if(active)setReady(true)})
+  return()=>{active=false;data.subscription.unsubscribe()}
+ },[])
+ if(!ready)return <main className="auth-page" role="status" aria-live="polite"><LoaderCircle className="spin"/><span>Restoring your secure session…</span></main>
+ if(!isSupabaseConfigured||!supabase)return <main className="auth-page"><div className="auth-card"><h1>Supabase setup needed</h1><p>Check the project URL and public key in your deployment environment variables.</p></div></main>
+ if(startupError&&!session)return <main className="auth-page"><div className="auth-card"><div className="auth-message" role="alert"><AlertCircle size={16}/>{startupError}</div><button className="auth-submit" onClick={()=>window.location.reload()}>Retry session check</button></div></main>
  const reconnect=async()=>{setReconnectError('');const {error}=await supabase!.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin,scopes:'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly',queryParams:{access_type:'offline',prompt:'consent'}}});if(error){setReconnectError('Could not start Google sign-in. Check your connection and try again.');throw error}}
  return session?<Vault session={session} onSignOut={()=>void supabase!.auth.signOut()} onReconnect={reconnect} credentialSaving={credentialSaving} credentialError={credentialError} reconnectError={reconnectError} onRetryReconnect={()=>void reconnect().catch(()=>undefined)}/>:<Auth/>
 }
