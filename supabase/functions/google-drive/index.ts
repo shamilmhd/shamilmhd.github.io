@@ -454,7 +454,7 @@ async function listFiles(
   url.searchParams.set('pageSize', '100')
   url.searchParams.set(
     'fields',
-    'nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,thumbnailLink,parents,owners(me,emailAddress,displayName))',
+    'nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,thumbnailLink,parents,owners(me,emailAddress,displayName),permissions(id,type,role,emailAddress,displayName),sharedWithMeTime,sharingUser(displayName,emailAddress))',
   )
   if (pageToken) url.searchParams.set('pageToken', pageToken)
 
