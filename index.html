@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#07152f" />
+    <meta name="theme-color" content="#06132d" />
     <meta name="description" content="Doc Vault — secure, organize and collaborate on your documents." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,7 +18,7 @@
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("/sw.js", { scope: "/" })
+          navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })\n            .then((registration) => registration.update())
             .catch((error) => console.error("Doc Vault service worker registration failed:", error));
         });
       }
