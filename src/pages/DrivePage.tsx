@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, ChevronRight, ExternalLink, File as FileIcon
 import { createDriveFolder, listDriveFiles, listDriveActivity, uploadDriveFile, performDriveAction, getDriveImagePreview, listDriveRevisions, downloadDriveRevision, restoreDriveRevision, getDriveStorageQuota, scanDriveDuplicates, downloadDriveFile, createSecureShareLink, listSecureShareLinks, revokeSecureShareLink } from '../services/googleDrive'
 import type { DriveFile, DriveActivity, DriveRevision, DriveDuplicateFile } from '../services/googleDrive'
 import { DriveDownloadError } from '../services/googleDrive'
+import { supabase } from '../services/supabase'
 import { createFileTag, deleteFileTag, listFileTags, listFileTagAssignments, setFilesForTag, updateFileTag } from '../services/fileTags'
 import type { FileTag, FileTagMap } from '../services/fileTags'
 
@@ -324,7 +325,7 @@ useEffect(()=>{
       setUploadFileName(file.name);setUploadFileSize(file.size);setUploadProgress(0);setUploadSpeed(0);setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:'uploading'}:item))
       try{
         const result=await uploadDriveFile(file,currentFolderId,{isPaused:()=>pauseRef.current,isCancelled:()=>cancelRef.current,waitUntilResumed:()=>new Promise<void>(resolve=>{resumeWaiters.current.push(resolve)}),onProgress:p=>{setUploadProgress(p.percent);setUploadSpeed(p.speedBytesPerSecond);setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,percent:p.percent,uploadedBytes:p.uploadedBytes,speed:p.speedBytesPerSecond}:item))}})
-        setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:'done',percent:100,uploadedBytes:file.size,speed:0}:item));setNotice(result.metadataSynced?`“${result.file.name}” was uploaded to Google Drive.`:`“${result.file.name}” was uploaded, but the metadata index could not be updated.`);playUploadSound('done')
+        setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:'done',percent:100,uploadedBytes:file.size,speed:0}:item));void (async()=>{try{const {data:{user}}=await supabase?.auth.getUser()??{data:{user:null}};if(user){const {error}=await supabase!.from('document_notifications').insert({user_id:user.id,type:'upload',title:'File uploaded',message:`You uploaded “${result.file.name}” to Google Drive.`,document_id:result.file.id,document_name:result.file.name});if(error)console.warn('Upload notification could not be created:',error.message)}}catch(error){console.warn('Upload notification could not be created:',error)}})();setNotice(result.metadataSynced?`“${result.file.name}” was uploaded to Google Drive.`:`“${result.file.name}” was uploaded, but the metadata index could not be updated.`);playUploadSound('done')
       }catch(e){const message=readableError(e),cancelled=message.toLowerCase().includes('cancelled')||cancelRef.current;setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:cancelled?'cancelled':'error',message}:item));if(!cancelled){setError(message);setNeedsReconnect(message.toLowerCase().includes('sign in again')||message.toLowerCase().includes('denied'));playUploadSound('error')}if(cancelled)break}
     }
     if(cancelRef.current){setUploadJobs(current=>current.map(item=>item.status==='queued'?{...item,status:'cancelled',message:'Cancelled'}:item));playUploadSound('cancel')}
