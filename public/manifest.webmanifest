@@ -16,13 +16,13 @@
   "icons": [
     {
       "src": "/brand/doc-vault-mark.svg",
-      "sizes": "512x512",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/brand/doc-vault-mark.svg",
-      "sizes": "512x512",
+      "src": "/brand/doc-vault-maskable.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
