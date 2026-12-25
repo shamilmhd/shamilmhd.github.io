@@ -117,6 +117,19 @@ Deno.serve(async req => {
         size_bytes: file.size, drive_file_id: driveFile.id,
       })
       if (saveError) throw saveError
+      try {
+        const { error: notificationError } = await admin.from('document_notifications').insert({
+          user_id: request.owner_id,
+          type: 'file_request_upload',
+          title: 'New file request upload',
+          message: `“${file.name}” was uploaded to your “${request.title}” file request.`,
+          document_id: driveFile.id,
+          document_name: file.name,
+        })
+        if (notificationError) console.error('[file-request] notification insert failed', JSON.stringify({ requestId, message: notificationError.message, code: notificationError.code }))
+      } catch (notificationError) {
+        console.error('[file-request] notification insert failed', JSON.stringify({ requestId, error: errorInfo(notificationError) }))
+      }
       return reply({ success: true, fileName: file.name }, 200)
     }
 
