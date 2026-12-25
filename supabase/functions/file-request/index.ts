@@ -145,7 +145,7 @@ Deno.serve(async req => {
     if (body.action === 'list') {
       stage = 'listing_file_requests'
       const { data, error } = await admin.from('file_requests')
-        .select('id,title,description,destination_folder_name,max_file_size_bytes,allowed_mime_types,expires_at,is_open,created_at,token_hash')
+        .select('id,title,description,destination_folder_name,max_file_size_bytes,allowed_mime_types,expires_at,is_open,created_at')
         .eq('owner_id', user.id).order('created_at', { ascending: false })
       if (error) throw error
       stage = 'counting_request_uploads'
