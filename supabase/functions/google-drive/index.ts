@@ -241,6 +241,121 @@ async function listActivity(admin: ReturnType<typeof clients>['adminClient'], us
   return json({ activities: data ?? [] })
 }
 
+
+async function findUserByEmail(admin: ReturnType<typeof clients>['adminClient'], email: string) {
+  const target = email.trim().toLowerCase()
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
+    if (error) throw new DriveError('service_error', 'Could not verify the approver account.', 500)
+    const found = data.users.find((candidate) => candidate.email?.toLowerCase() === target)
+    if (found) return found
+    if (data.users.length < 1000) break
+  }
+  return null
+}
+
+async function createApprovalRequest(
+  admin: ReturnType<typeof clients>['adminClient'],
+  userId: string,
+  accessToken: string,
+  fileId: string,
+  approverEmail: string,
+  requestMessage: string,
+): Promise<Response> {
+  const email = approverEmail.trim().toLowerCase()
+  if (!fileId || fileId.length > 1024 || !email || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new DriveError('bad_request', 'Choose a document and enter a valid approver email.')
+  }
+  const approver = await findUserByEmail(admin, email)
+  if (!approver) throw new DriveError('approver_not_found', 'No Doc Vault account was found for that email address.')
+  if (approver.id === userId) throw new DriveError('invalid_approver', 'You cannot send an approval request to yourself.')
+  const metaResponse = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,trashed`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+  if (metaResponse.status === 401) throw new DriveError('reauthorize', 'Google Drive authorization expired. Sign in again.', 401)
+  if (!metaResponse.ok) throw new DriveError('file_unavailable', 'The selected document could not be verified in Google Drive.', 404)
+  const file = await metaResponse.json() as { id?: string; name?: string; mimeType?: string; trashed?: boolean }
+  if (file.trashed || !file.id) throw new DriveError('file_unavailable', 'Files in the trash cannot be sent for approval.')
+  const { data: request, error } = await admin.from('docvault_approval_requests').insert({
+    owner_id: userId,
+    approver_id: approver.id,
+    approver_email: email,
+    drive_file_id: fileId,
+    file_name: file.name || 'Untitled document',
+    request_message: requestMessage.trim().slice(0, 2000),
+  }).select('id,owner_id,approver_id,approver_email,drive_file_id,file_name,request_message,status,created_at').single()
+  if (error || !request) {
+    console.error('[google-drive] Approval request insert failed:', { code: error?.code, message: error?.message })
+    throw new DriveError('service_error', 'Could not create the approval request.', 500)
+  }
+  const { error: notificationError } = await admin.from('document_notifications').insert({
+    user_id: approver.id,
+    type: 'approval_requested',
+    title: 'Document approval requested',
+    message: `You have been asked to review “${request.file_name}”.`,
+    document_id: fileId,
+    document_name: request.file_name,
+  })
+  if (notificationError) console.error('[google-drive] Approval notification failed:', { code: notificationError.code, message: notificationError.message })
+  return json({ request }, 201)
+}
+
+async function listApprovalRequests(admin: ReturnType<typeof clients>['adminClient'], userId: string): Promise<Response> {
+  const [incoming, outgoing] = await Promise.all([
+    admin.from('docvault_approval_requests').select('id,owner_id,approver_id,approver_email,drive_file_id,file_name,request_message,status,reviewer_comment,created_at,decided_at').eq('approver_id', userId).order('created_at', { ascending: false }).limit(100),
+    admin.from('docvault_approval_requests').select('id,owner_id,approver_id,approver_email,drive_file_id,file_name,request_message,status,reviewer_comment,created_at,decided_at').eq('owner_id', userId).order('created_at', { ascending: false }).limit(100),
+  ])
+  if (incoming.error || outgoing.error) {
+    console.error('[google-drive] Approval list failed:', { incoming: incoming.error?.message, outgoing: outgoing.error?.message })
+    throw new DriveError('service_error', 'Could not load document approval requests.', 500)
+  }
+  return json({ incoming: incoming.data ?? [], outgoing: outgoing.data ?? [] })
+}
+
+async function decideApproval(
+  admin: ReturnType<typeof clients>['adminClient'],
+  userId: string,
+  approvalId: string,
+  decision: string,
+  reviewerComment: string,
+): Promise<Response> {
+  if (!approvalId || !['approved', 'rejected'].includes(decision)) throw new DriveError('bad_request', 'Choose approve or reject for a valid request.')
+  const { data: request, error: readError } = await admin.from('docvault_approval_requests')
+    .select('id,owner_id,approver_id,drive_file_id,file_name,status').eq('id', approvalId).eq('approver_id', userId).maybeSingle()
+  if (readError || !request) throw new DriveError('not_found', 'Approval request was not found or you are not its approver.', 404)
+  if (request.status !== 'pending') throw new DriveError('already_decided', 'This approval request is no longer pending.')
+  const { data: updated, error } = await admin.from('docvault_approval_requests')
+    .update({ status: decision, reviewer_comment: reviewerComment.trim().slice(0, 2000), decided_at: new Date().toISOString() })
+    .eq('id', approvalId).eq('approver_id', userId).eq('status', 'pending')
+    .select('id,status,reviewer_comment,decided_at').maybeSingle()
+  if (error || !updated) throw new DriveError('already_decided', 'This request was already updated. Refresh the approval list.')
+  const approved = decision === 'approved'
+  const { error: notificationError } = await admin.from('document_notifications').insert({
+    user_id: request.owner_id,
+    type: approved ? 'approval_approved' : 'approval_rejected',
+    title: approved ? 'Document approved' : 'Document rejected',
+    message: approved ? `Your document “${request.file_name}” was approved.` : `Your document “${request.file_name}” was rejected.${reviewerComment.trim() ? ` Comment: ${reviewerComment.trim().slice(0, 500)}` : ''}`,
+    document_id: request.drive_file_id,
+    document_name: request.file_name,
+  })
+  if (notificationError) console.error('[google-drive] Approval decision notification failed:', { code: notificationError.code, message: notificationError.message })
+  return json({ request: updated })
+}
+
+async function cancelApproval(
+  admin: ReturnType<typeof clients>['adminClient'],
+  userId: string,
+  approvalId: string,
+): Promise<Response> {
+  if (!approvalId) throw new DriveError('bad_request', 'An approval request ID is required.')
+  const { data, error } = await admin.from('docvault_approval_requests')
+    .update({ status: 'cancelled', decided_at: new Date().toISOString() })
+    .eq('id', approvalId).eq('owner_id', userId).eq('status', 'pending')
+    .select('id,status').maybeSingle()
+  if (error || !data) throw new DriveError('not_found', 'Pending approval request was not found.')
+  return json({ request: data })
+}
+
 async function storeCredentials(
   request: Request,
   admin: ReturnType<typeof clients>['adminClient'],
@@ -1147,6 +1262,11 @@ Deno.serve(async (request) => {
       shareId?: string
       html?: string
       downloadUrl?: string
+      approverEmail?: string
+      requestMessage?: string
+      approvalId?: string
+      decision?: string
+      reviewerComment?: string
     }
 
     try {
@@ -1169,6 +1289,10 @@ Deno.serve(async (request) => {
     }
 
     if (body.action === 'activity_list') return await listActivity(adminClient, user.id)
+    if (body.action === 'approval_create') return await createApprovalRequest(adminClient, user.id, await driveAccessToken(adminClient, user.id), body.fileId ?? '', body.approverEmail ?? '', body.requestMessage ?? '')
+    if (body.action === 'approval_list') return await listApprovalRequests(adminClient, user.id)
+    if (body.action === 'approval_decide') return await decideApproval(adminClient, user.id, body.approvalId ?? '', body.decision ?? '', body.reviewerComment ?? '')
+    if (body.action === 'approval_cancel') return await cancelApproval(adminClient, user.id, body.approvalId ?? '')
 
     const token = await driveAccessToken(adminClient, user.id)
     if (body.action === 'secure_share_create') {
