@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Download, FileText, LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { getPublicShareFile, getPublicShareInfo } from '../services/googleDrive'
 
@@ -9,30 +9,40 @@ export default function PublicSharePage({ token }: { token: string }) {
   const [previewUrl, setPreviewUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const requestRef = useRef(0)
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
 
   async function unlock() {
+    const requestId = ++requestRef.current
     setBusy(true); setError('')
     try {
       const result = await getPublicShareInfo(token, password || undefined)
-      if (result.needsPassword) { setNeedsPassword(true); return }
+      if (requestId !== requestRef.current) return
+      if (result.needsPassword) { setNeedsPassword(true); setInfo(null); return }
       setInfo({ fileName: result.fileName || 'Shared file', mimeType: result.mimeType || 'application/octet-stream', allowDownload: result.allowDownload === true, expiresAt: result.expiresAt })
       setNeedsPassword(false)
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'This sharing link is unavailable.') }
-    finally { setBusy(false) }
+    } catch (reason) { if (requestId === requestRef.current) setError(reason instanceof Error ? reason.message : 'This sharing link is unavailable.') }
+    finally { if (requestId === requestRef.current) setBusy(false) }
   }
   async function openFile(download: boolean) {
     if (!info) return
+    const requestId = ++requestRef.current
     setBusy(true); setError('')
     try {
       const blob = await getPublicShareFile(token, password || undefined, download)
+      if (requestId !== requestRef.current) return
       const url = URL.createObjectURL(blob)
       if (download) { const a = document.createElement('a'); a.href = url; a.download = info.fileName; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000) }
       else { if (previewUrl) URL.revokeObjectURL(previewUrl); setPreviewUrl(url) }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not retrieve the shared file.') }
-    finally { setBusy(false) }
+    } catch (reason) { if (requestId === requestRef.current) setError(reason instanceof Error ? reason.message : 'Could not retrieve the shared file.') }
+    finally { if (requestId === requestRef.current) setBusy(false) }
   }
-  useEffect(() => { void unlock() }, [token])
+  useEffect(() => {
+    requestRef.current += 1
+    setPassword(''); setNeedsPassword(false); setInfo(null); setPreviewUrl(''); setError(''); setBusy(false)
+    void unlock()
+    return () => { requestRef.current += 1 }
+  }, [token])
   return <main className="auth-page"><section className="auth-card" style={{ width: 'min(680px, calc(100vw - 32px))', textAlign: 'left' }}>
     <div className="brand-mark"><ShieldCheck size={21}/></div><h1>Shared with you</h1>
     <p>This file was shared securely through Doc Vault. You do not need a Doc Vault account.</p>
