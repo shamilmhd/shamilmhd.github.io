@@ -170,7 +170,7 @@ export default function DrivePage({onReconnect,userId,userEmail='',openStorageOn
   setNotice(`${file.name} ${current.includes(file.id)?'removed from':'added to'} ${kind}.`)
  }
  const [files,setFiles]=useState<DriveFile[]>([]),[nextPageToken,setNextPageToken]=useState<string>(),[loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[uploading,setUploading]=useState(false),[uploadPaused,setUploadPaused]=useState(false),[uploadProgress,setUploadProgress]=useState(0),[uploadSpeed,setUploadSpeed]=useState(0),[uploadFileName,setUploadFileName]=useState(''),[uploadFileSize,setUploadFileSize]=useState(0),[networkSpeed,setNetworkSpeed]=useState<number|null>(null),[uploadJobs,setUploadJobs]=useState<UploadJob[]>([]),[soundEnabled,setSoundEnabled]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[needsReconnect,setNeedsReconnect]=useState(false),[folderPath,setFolderPath]=useState<Array<{id:string;name:string}>>([]),[creatingFolder,setCreatingFolder]=useState(false),[query,setQuery]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[typeFilter,setTypeFilter]=useState('all'),[dateFilter,setDateFilter]=useState('any'),[sizeFilter,setSizeFilter]=useState('any'),[minSize,setMinSize]=useState(''),[maxSize,setMaxSize]=useState(''),[dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState(''),[sortBy,setSortBy]=useState('modified-desc'),[activeMenu,setActiveMenu]=useState<string|null>(null),[busyFile,setBusyFile]=useState<string|null>(null),[view,setView]=useState<'list'|'grid'>('grid'),[previewFile,setPreviewFile]=useState<DriveFile|null>(null),[previewImageUrl,setPreviewImageUrl]=useState(''),[previewLoading,setPreviewLoading]=useState(false),[previewError,setPreviewError]=useState(''),[selectedIds,setSelectedIds]=useState<string[]>([]),[bulkBusy,setBulkBusy]=useState(false)
- const inputRef=useRef<HTMLInputElement>(null),searchInputRef=useRef<HTMLInputElement>(null),searchTimer=useRef<number|undefined>(undefined),pauseRef=useRef(false),cancelRef=useRef(false),resumeWaiters=useRef<Array<()=>void>>([]),soundRef=useRef(true),loadRequestRef=useRef(0)
+ const inputRef=useRef<HTMLInputElement>(null),searchInputRef=useRef<HTMLInputElement>(null),searchTimer=useRef<number|undefined>(undefined),pauseRef=useRef(false),cancelRef=useRef(false),resumeWaiters=useRef<Array<()=>void>>([]),soundRef=useRef(true),loadRequestRef=useRef(0),movePickerRequestRef=useRef(0)
  const [activityOpen,setActivityOpen]=useState(false),[activities,setActivities]=useState<DriveActivity[]>([]),[activityLoading,setActivityLoading]=useState(false),[activityError,setActivityError]=useState(''),[activityQuery,setActivityQuery]=useState(''),[activityFilter,setActivityFilter]=useState('all')
  const [menuPosition,setMenuPosition]=useState<{top:number;left:number}|null>(null)
  const [storageOpen,setStorageOpen]=useState(false),[storageScanning,setStorageScanning]=useState(false),[storageProgress,setStorageProgress]=useState(''),[storageFiles,setStorageFiles]=useState<DriveFile[]>([]),[storageError,setStorageError]=useState(''),[driveQuota,setDriveQuota]=useState<{storageQuota:{limit?:string;usage?:string;usageInDrive?:string;usageInDriveTrash?:string}|null}|null>(null)
@@ -276,7 +276,7 @@ export default function DrivePage({onReconnect,userId,userEmail='',openStorageOn
    if(requestId!==loadRequestRef.current)return
    const hiddenIds:string[] = (()=>{try{return JSON.parse(localStorage.getItem(`docvault:hidden:${userEmail}`)||'[]')}catch{return []}})()
    const visiblePage=page.files.filter(file=>!hiddenIds.includes(file.id))
-   setFiles(current=>{if(!pageToken)return visiblePage;const seen=new Set(current.map(file=>file.id));return [...current,...visiblePage.filter(file=>!seen.has(file.id))]})
+   setFiles(current=>{if(!pageToken)return visiblePage;const seen=new Set(current.map(file=>file.id));const additions=visiblePage.filter(file=>{if(seen.has(file.id))return false;seen.add(file.id);return true});return [...current,...additions]})
    setNextPageToken(page.nextPageToken)
    if(!page.metadataSynced)setNotice('Drive items loaded, but the Doc Vault metadata index could not be updated.')
   }catch(e){
@@ -350,6 +350,7 @@ useEffect(()=>{
  async function createFolderWithName(name:string){if(!name.trim())return;setCreatingFolder(true);setError('');setNotice('');try{const result=await createDriveFolder(name.trim(),currentFolderId);setNotice(`Folder “${result.folder.name}” created in Google Drive.`);await loadFiles(undefined,true)}catch(e){setError(readableError(e))}finally{setCreatingFolder(false)}}
  function handleCreateFolder(){setActionDialog({kind:'prompt',title:'Create new folder',description:'Choose a name for your Google Drive folder.',value:'',placeholder:'Folder name',confirmLabel:'Create folder',onConfirm:createFolderWithName})}
  async function loadMovePickerFolder(path:Array<{id:string;name:string}>, search=''){
+  const requestId=++movePickerRequestRef.current
   setMovePicker(current=>current?{...current,path,loading:true,error:'',search}:current)
   try{
    const parentId=path[path.length-1]?.id
@@ -357,11 +358,16 @@ useEffect(()=>{
    const all:DriveFile[]=[]
    do{
     const page=await listDriveFiles(pageToken,parentId,undefined)
+    if(requestId!==movePickerRequestRef.current)return
     all.push(...page.files.filter(item=>item.mimeType===FOLDER_MIME))
     pageToken=page.nextPageToken
    }while(pageToken)
+   if(requestId!==movePickerRequestRef.current)return
    setMovePicker(current=>current?{...current,path,folders:all,loading:false,search,destinationId:current.destinationId}:current)
-  }catch(e){setMovePicker(current=>current?{...current,path,loading:false,error:readableError(e),search}:current)}
+  }catch(e){
+   if(requestId!==movePickerRequestRef.current)return
+   setMovePicker(current=>current?{...current,path,loading:false,error:readableError(e),search}:current)
+  }
  }
  function openMovePicker(items:DriveFile[]){
   const picker={itemIds:items.map(item=>item.id),itemNames:items.map(item=>item.name),path:[] as Array<{id:string;name:string}>,folders:[] as DriveFile[],loading:true,search:'',destinationId:null as string|null,busy:false,error:''}
