@@ -61,6 +61,7 @@ export default function DocVaultAIPage() {
   const [activeReportId, setActiveReportId] = useState<string | null>(null)
   const [savingReport, setSavingReport] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const filesRequestRef = useRef(0)
   const filtered = useMemo(
     () => driveFiles.filter(file => file.name.toLowerCase().includes(search.toLowerCase())),
     [driveFiles, search],
@@ -162,19 +163,24 @@ export default function DocVaultAIPage() {
   }
 
   async function loadFiles() {
+    const requestId = ++filesRequestRef.current
     setLoadingFiles(true)
     setError('')
     try {
       const result = await listDriveFiles(undefined, undefined, undefined, true)
+      if (requestId !== filesRequestRef.current) return
       setDriveFiles(result.files.filter(file => supported(file) && !file.trashed).slice(0, 100))
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not load Drive documents.')
+      if (requestId === filesRequestRef.current) setError(caught instanceof Error ? caught.message : 'Could not load Drive documents.')
     } finally {
-      setLoadingFiles(false)
+      if (requestId === filesRequestRef.current) setLoadingFiles(false)
     }
   }
 
-  useEffect(() => { void loadFiles() }, [])
+  useEffect(() => {
+    void loadFiles()
+    return () => { filesRequestRef.current += 1 }
+  }, [])
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending, ocrProgress])
   useEffect(() => {
     if (!reportContent.trim()) return
