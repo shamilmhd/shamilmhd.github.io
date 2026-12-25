@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Clock3, ExternalLink, FileCheck2, LoaderCircle, RefreshCw, Send, X } from 'lucide-react'
 import { supabase } from '../services/supabase'
 import { listDriveFiles, type DriveFile } from '../services/googleDrive'
@@ -51,26 +51,32 @@ export default function ApprovalsPage({ userId }: { userId: string }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [tab, setTab] = useState<'incoming' | 'outgoing'>('incoming')
+  const loadRequestRef = useRef(0)
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestRef.current
     setLoading(true)
     try {
       const [result, drive] = await Promise.all([
         invoke<{ incoming: Approval[]; outgoing: Approval[] }>({ action: 'approval_list' }),
         listDriveFiles(undefined, undefined, undefined, true),
       ])
+      if (requestId !== loadRequestRef.current) return
       setIncoming(result.incoming || [])
       setOutgoing(result.outgoing || [])
       setFiles((drive.files || []).filter(file => file.mimeType !== 'application/vnd.google-apps.folder' && !file.trashed))
       setError('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not load approvals.')
+      if (requestId === loadRequestRef.current) setError(reason instanceof Error ? reason.message : 'Could not load approvals.')
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestRef.current) setLoading(false)
     }
-  }, [])
+  }, [userId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    return () => { loadRequestRef.current += 1 }
+  }, [load])
 
   async function createRequest() {
     setBusy('create'); setError(''); setNotice('')
