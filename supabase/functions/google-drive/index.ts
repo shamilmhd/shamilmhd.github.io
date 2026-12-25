@@ -164,6 +164,37 @@ async function driveAccessToken(
   }
 }
 
+async function syncFileMetadata(
+  admin: ReturnType<typeof clients>['adminClient'],
+  userId: string,
+  accessToken: string,
+  fileId: string,
+): Promise<void> {
+  const response = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,size,modifiedTime,webViewLink,thumbnailLink`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  )
+  if (!response.ok) {
+    console.warn('[google-drive] Could not refresh metadata after file action:', { status: response.status })
+    return
+  }
+  const file = await response.json() as DriveFile
+  const synced = await syncMetadata(admin, userId, [file])
+  if (!synced) console.warn('[google-drive] Drive file metadata refresh failed after file action.')
+}
+
+async function removeFileMetadata(
+  admin: ReturnType<typeof clients>['adminClient'],
+  userId: string,
+  fileId: string,
+): Promise<void> {
+  const { error } = await admin.from('drive_file_metadata')
+    .delete()
+    .eq('user_id', userId)
+    .eq('drive_file_id', fileId)
+  if (error) console.warn('[google-drive] Could not remove deleted file metadata:', { code: error.code })
+}
+
 async function syncMetadata(
   admin: ReturnType<typeof clients>['adminClient'],
   userId: string,
@@ -771,6 +802,7 @@ async function performFileAction(
       throw new DriveError('google_error', 'Could not rename this Drive item.', response.status)
     }
     const details = await response.json() as { name?: string }
+    await syncFileMetadata(admin, userId, accessToken, fileId)
     await logActivity(admin, userId, 'rename', fileId, details.name ?? name, { previousName: oldInfo.name ?? null })
     return json({ success: true, details })
   }
@@ -784,6 +816,7 @@ async function performFileAction(
       throw new DriveError('google_error', 'Could not make a copy of this Drive item.', response.status)
     }
     const details = await response.json() as { id?: string; name?: string }
+    if (details.id) await syncFileMetadata(admin, userId, accessToken, details.id)
     await logActivity(admin, userId, 'copy', details.id ?? fileId, details.name ?? 'Copy', { sourceFileId: fileId })
     return json({ success: true, details }, 201)
   }
@@ -792,6 +825,7 @@ async function performFileAction(
     const response = await fetch(`${base}?fields=id,name,trashed`, { method: 'PATCH', headers, body: JSON.stringify({ trashed: false }) })
     if (!response.ok) throw new DriveError('google_error', 'Could not restore this item from trash.', response.status)
     const details = await response.json() as { name?: string }
+    await syncFileMetadata(admin, userId, accessToken, fileId)
     await logActivity(admin, userId, 'restore', fileId, details.name ?? fileId)
     return json({ success: true, details })
   }
@@ -801,6 +835,7 @@ async function performFileAction(
     const info = infoResponse.ok ? await infoResponse.json() as { name?: string } : {}
     const response = await fetch(base, { method: 'DELETE', headers })
     if (!response.ok) throw new DriveError('google_error', 'Could not permanently delete this item.', response.status)
+    await removeFileMetadata(admin, userId, fileId)
     await logActivity(admin, userId, 'delete', fileId, info.name ?? fileId)
     return json({ success: true })
   }
@@ -815,6 +850,7 @@ async function performFileAction(
       throw new DriveError('google_error', 'Could not move this item to Google Drive trash.', response.status)
     }
     const details = await response.json() as { name?: string }
+    await syncFileMetadata(admin, userId, accessToken, fileId)
     await logActivity(admin, userId, 'trash', fileId, details.name ?? fileId)
     return json({ success: true, details })
   }
@@ -843,6 +879,7 @@ async function performFileAction(
       throw new DriveError('google_error', 'Could not move this item to the selected folder.', response.status)
     }
     const details = await response.json() as { name?: string }
+    await syncFileMetadata(admin, userId, accessToken, fileId)
     await logActivity(admin, userId, 'move', fileId, details.name ?? fileId, { destinationFolderId })
     return json({ success: true, details })
   }
