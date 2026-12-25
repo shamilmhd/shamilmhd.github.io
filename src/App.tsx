@@ -25,7 +25,7 @@ function Auth() {
       provider: 'google',
       options: {
         redirectTo: window.location.origin,
-        scopes: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/gmail.readonly',
+        scopes: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly',
         queryParams: { access_type: 'offline', prompt: 'consent' },
       },
     })
@@ -199,6 +199,6 @@ export default function App(){
  useEffect(()=>{if(!supabase){setReady(true);return}const {data}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);const refreshToken=consumeGoogleRefreshToken();if(refreshToken){setCredentialSaving(true);setCredentialError('');window.setTimeout(()=>{void saveGoogleRefreshToken(refreshToken).then(()=>setCredentialError('')).catch((error:unknown)=>setCredentialError(error instanceof Error?error.message:'Could not save Google Drive authorization.')).finally(()=>setCredentialSaving(false))},0)}});void supabase.auth.getSession().then(({data:sessionData})=>{setSession(sessionData.session);setReady(true)});return()=>data.subscription.unsubscribe()},[])
  if(!ready)return <main className="auth-page"><LoaderCircle className="spin"/></main>
  if(!isSupabaseConfigured||!supabase)return <main className="auth-page"><div className="auth-card"><h1>Supabase setup needed</h1><p>Check the project URL and public key in .env.local.</p></div></main>
- const reconnect=async()=>{setReconnectError('');const {error}=await supabase!.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin,scopes:'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/gmail.readonly',queryParams:{access_type:'offline',prompt:'consent'}}});if(error){setReconnectError('Could not start Google sign-in. Check your connection and try again.');throw error}}
+ const reconnect=async()=>{setReconnectError('');const {error}=await supabase!.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin,scopes:'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly',queryParams:{access_type:'offline',prompt:'consent'}}});if(error){setReconnectError('Could not start Google sign-in. Check your connection and try again.');throw error}}
  return session?<Vault session={session} onSignOut={()=>void supabase!.auth.signOut()} onReconnect={reconnect} credentialSaving={credentialSaving} credentialError={credentialError} reconnectError={reconnectError} onRetryReconnect={()=>void reconnect().catch(()=>undefined)}/>:<Auth/>
 }
