@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Archive, Check, CheckCircle2, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, FolderPlus, LoaderCircle, RefreshCw, Sparkles, WandSparkles, X } from 'lucide-react'
 import { createDriveFolder, listDriveFiles, performDriveAction } from '../services/googleDrive'
 import type { DriveFile } from '../services/googleDrive'
@@ -31,25 +31,32 @@ export default function SmartOrganizerPage() {
   const [filter,setFilter]=useState('all')
   const [createdFolders,setCreatedFolders]=useState<Record<string,string>>({})
   const [expandedGroups,setExpandedGroups]=useState<string[]>([])
+  const scanRequestRef=useRef(0)
 
   const scan=useCallback(async()=>{
+    const requestId=++scanRequestRef.current
     setLoading(true);setScanning(true);setError('');setNotice('');setSelected([])
     try {
       const all:DriveFile[]=[]; const seen=new Set<string>(); let token:string|undefined; let pages=0
       do {
         const result=await listDriveFiles(token,undefined,undefined,true)
+        if(requestId!==scanRequestRef.current)return
         for(const file of result.files){if(file.id&&!seen.has(file.id)&&file.mimeType!==FOLDER_MIME&&!file.trashed&&file.owners?.some(owner=>owner.me===true)){seen.add(file.id);all.push(file)}}
         token=result.nextPageToken; pages++
         if(pages>=100) break
       } while(token)
       const root=await listDriveFiles(undefined,undefined,undefined,false)
+      if(requestId!==scanRequestRef.current)return
       setFiles(all);setRootFolders(root.files.filter(f=>f.mimeType===FOLDER_MIME))
       if(token) setNotice(`Scan reached the 100-page safety limit. ${all.length.toLocaleString()} files analyzed; run another scan after narrowing your Drive.`)
       else setNotice(`Scan complete · ${all.length.toLocaleString()} files analyzed.`)
-    } catch(e) { setError(e instanceof Error?e.message:'Could not scan Google Drive. Please try again.') }
-    finally {setLoading(false);setScanning(false)}
+    } catch(e) { if(requestId===scanRequestRef.current)setError(e instanceof Error?e.message:'Could not scan Google Drive. Please try again.') }
+    finally {if(requestId===scanRequestRef.current){setLoading(false);setScanning(false)}}
   },[])
-  useEffect(()=>{void scan()},[scan])
+  useEffect(()=>{
+    void scan()
+    return ()=>{scanRequestRef.current+=1}
+  },[scan])
 
   const categories:Category[]=useMemo(()=>rules.map(rule=>({key:rule.key,label:rule.label,folder:rule.folder,description:rule.description,icon:rule.icon,files:files.filter(f=>classify(f)?.key===rule.key)})).filter(group=>group.files.length>0),[files])
   const suggestions=useMemo(()=>categories.flatMap(group=>group.files.map(file=>({file,group}))).filter(item=>{
