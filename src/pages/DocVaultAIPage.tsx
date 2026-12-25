@@ -62,15 +62,19 @@ export default function DocVaultAIPage() {
   const [savingReport, setSavingReport] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const filesRequestRef = useRef(0)
+  const historyRequestRef = useRef(0)
+  const reportSaveQueueRef = useRef<Promise<void>>(Promise.resolve())
   const filtered = useMemo(
     () => driveFiles.filter(file => file.name.toLowerCase().includes(search.toLowerCase())),
     [driveFiles, search],
   )
 
   async function refreshReportHistory(recoverDraft = false) {
+    const requestId = ++historyRequestRef.current
     setHistoryLoading(true)
     try {
       const entries = await listReportHistory()
+      if (requestId !== historyRequestRef.current) return
       setReportHistory(entries)
       if (recoverDraft && !reportContent.trim() && !activeReportId) {
         const latestDraft = entries.find(entry => entry.isDraft && entry.content.trim())
@@ -83,26 +87,32 @@ export default function DocVaultAIPage() {
         }
       }
     } catch (caught) {
-      setReportError(caught instanceof Error ? caught.message : 'Could not load report history.')
+      if (requestId === historyRequestRef.current) setReportError(caught instanceof Error ? caught.message : 'Could not load report history.')
     } finally {
-      setHistoryLoading(false)
+      if (requestId === historyRequestRef.current) setHistoryLoading(false)
     }
   }
 
-  useEffect(() => { void refreshReportHistory(true) }, [])
+  useEffect(() => {
+    void refreshReportHistory(true)
+    return () => { historyRequestRef.current += 1 }
+  }, [])
 
   async function persistCurrentReport(content = reportContent, title = reportTitle, isDraft = true) {
     if (!content.trim()) return
     const id = activeReportId || crypto.randomUUID()
     setActiveReportId(id)
+    const entry = {
+      id,
+      title: title.trim() || 'Untitled Report',
+      template,
+      content,
+      isDraft,
+    }
+    const saveTask = reportSaveQueueRef.current.then(() => saveReportHistory(entry))
+    reportSaveQueueRef.current = saveTask.then(() => undefined, () => undefined)
     try {
-      const saved = await saveReportHistory({
-        id,
-        title: title.trim() || 'Untitled Report',
-        template,
-        content,
-        isDraft,
-      })
+      const saved = await saveTask
       setReportHistory(current => [saved, ...current.filter(item => item.id !== saved.id)].slice(0, 100))
       setReportStatus(isDraft ? 'Draft saved to Supabase.' : 'Report saved to Supabase history.')
       setReportError('')
@@ -266,8 +276,10 @@ export default function DocVaultAIPage() {
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = filename
+    document.body.appendChild(anchor)
     anchor.click()
-    URL.revokeObjectURL(url)
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
 
   function exportDocx() {
