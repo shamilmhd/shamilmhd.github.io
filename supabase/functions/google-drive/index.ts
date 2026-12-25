@@ -1065,8 +1065,11 @@ async function handlePublicShare(body: Record<string, unknown>): Promise<Respons
     if (!password) return json({ needsPassword: true, fileName: share.file_name, allowDownload: share.allow_download })
     const digest = await passwordDigest(password, share.password_salt)
     if (!constantTimeEqual(digest, share.password_hash)) {
-      const attempts = Number(share.failed_attempts || 0) + 1
-      await admin.from('docvault_shared_links').update({ failed_attempts: attempts, locked_until: attempts >= 8 ? new Date(Date.now() + 15 * 60_000).toISOString() : null }).eq('id', share.id)
+      const { error: attemptError } = await admin.rpc('record_docvault_share_password_failure', { p_share_id: share.id })
+      if (attemptError) {
+        console.error('[google-drive] Could not record failed share password attempt:', attemptError.message)
+        return json({ code: 'share_unavailable', message: 'Sharing security checks are temporarily unavailable.' }, 503)
+      }
       await admin.from('docvault_share_events').insert({ share_id: share.id, event_type: 'failed_password' })
       return json({ code: 'invalid_password', message: 'The password is incorrect.' }, 401)
     }
@@ -1086,10 +1089,12 @@ async function handlePublicShare(body: Record<string, unknown>): Promise<Respons
     const response = await downloadFile(tokenForDrive, share.drive_file_id)
     if (!response.ok || !response.body) return json({ code: 'file_unavailable', message: 'The shared file could not be retrieved.' }, 502)
     if (wantsDownload) {
-      let countUpdate = admin.from('docvault_shared_links').update({ download_count: Number(share.download_count || 0) + 1 }).eq('id', share.id)
-      if (share.max_downloads !== null) countUpdate = countUpdate.lt('download_count', Number(share.max_downloads))
-      const { data: updated, error: countError } = await countUpdate.select('id').maybeSingle()
-      if (countError || !updated) return json({ code: 'download_limit', message: 'The download limit for this link has been reached.' }, 403)
+      const { data: consumed, error: countError } = await admin.rpc('consume_docvault_share_download', { p_share_id: share.id })
+      if (countError) {
+        console.error('[google-drive] Could not consume share download allowance:', countError.message)
+        return json({ code: 'share_unavailable', message: 'Sharing security checks are temporarily unavailable.' }, 503)
+      }
+      if (consumed !== true) return json({ code: 'download_limit', message: 'The download limit for this link has been reached.' }, 403)
       await admin.from('docvault_share_events').insert({ share_id: share.id, event_type: 'download' })
     }
     const headers = new Headers(response.headers)
