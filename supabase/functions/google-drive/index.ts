@@ -1192,6 +1192,38 @@ Deno.serve(async (request) => {
     if (body.action === 'secure_share_list') {
       const { data, error: listError } = await adminClient.from('docvault_shared_links').select('id,file_name,created_at,expires_at,allow_download,max_downloads,download_count,revoked_at,password_hash').eq('owner_id', user.id).eq('drive_file_id', body.fileId ?? '').order('created_at', { ascending: false })
       if (listError) throw new DriveError('service_error', 'Could not load secure sharing links.', 500)
+      const now = Date.now()
+      for (const item of (data || []) as Array<Record<string, unknown>>) {
+        if (item.revoked_at || !item.expires_at) continue
+        const expiry = new Date(String(item.expires_at)).getTime()
+        const remaining = expiry - now
+        if (!Number.isFinite(expiry) || remaining <= 0 || remaining > 7 * 86400000) continue
+        const within24Hours = remaining <= 86400000
+        const type = within24Hours ? 'shared_link_expiry_24h' : 'shared_link_expiry_7d'
+        const fileName = String(item.file_name || 'Shared document')
+        const expiresAt = String(item.expires_at)
+        const message = within24Hours
+          ? `The secure link for “${fileName}” expires within 24 hours (${new Date(expiry).toLocaleString('en-IN')}).`
+          : `The secure link for “${fileName}” expires within 7 days (${new Date(expiry).toLocaleString('en-IN')}).`
+        const { data: existing, error: checkError } = await adminClient.from('document_notifications')
+          .select('id').eq('user_id', user.id).eq('type', type)
+          .eq('document_id', String(item.drive_file_id)).eq('message', message).limit(1)
+        if (checkError) {
+          console.error('[google-drive] Could not check shared-link expiry notification:', { code: checkError.code, message: checkError.message })
+          continue
+        }
+        if (!existing?.length) {
+          const { error: notificationError } = await adminClient.from('document_notifications').insert({
+            user_id: user.id,
+            type,
+            title: within24Hours ? 'Shared link expires soon' : 'Shared link expiring in 7 days',
+            message,
+            document_id: String(item.drive_file_id),
+            document_name: fileName,
+          })
+          if (notificationError) console.error('[google-drive] Shared-link expiry notification failed:', { code: notificationError.code, message: notificationError.message })
+        }
+      }
       return json({ links: (data || []).map((item: Record<string, unknown>) => ({ id: item.id, fileName: item.file_name, createdAt: item.created_at, expiresAt: item.expires_at, allowDownload: item.allow_download, maxDownloads: item.max_downloads, downloadCount: item.download_count, revoked: Boolean(item.revoked_at), passwordProtected: Boolean(item.password_hash) })) })
     }
     if (body.action === 'secure_share_revoke') {
