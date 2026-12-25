@@ -1,1 +1,30 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#0b1020"/><title>Doc Vault</title></head><body><div id="root"></div><script>const p=new URLSearchParams(location.search).get("gh-pages-route");if(p){history.replaceState(null,"",decodeURIComponent(p));}</script><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#07152f" />
+    <meta name="description" content="Doc Vault — secure, organize and collaborate on your documents." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/doc-vault-icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/doc-vault-icon.svg" />
+    <title>Doc Vault</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js", { scope: "/" })
+            .catch((error) => console.error("Doc Vault service worker registration failed:", error));
+        });
+      }
+      const p = new URLSearchParams(location.search).get("gh-pages-route");
+      if (p) history.replaceState(null, "", decodeURIComponent(p));
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
