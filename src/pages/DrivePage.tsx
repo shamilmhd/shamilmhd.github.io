@@ -476,13 +476,10 @@ useEffect(()=>{
     if(selectedIds.length){setSelectedIds([]);event.preventDefault()}
     return
    }
-   if(typing||actionDialog||previewFile||activityOpen||storageOpen||duplicatesOpen||movePicker||tagsOpen||labelManagerOpen)return
-
-   if(modifier&&key==='a'){event.preventDefault();toggleSelectAll();return}
-   if(modifier&&event.altKey&&key==='n'){event.preventDefault();handleCreateFolder();return}
    const focusedItem=target?.closest<HTMLElement>('[data-drive-file-id]')
    const focusedFile=focusedItem?displayFiles.find(file=>file.id===focusedItem.dataset.driveFileId):undefined
-   if(event.key==='Delete'){
+   const checkboxFocused=tag==='input'&&(target as HTMLInputElement|null)?.type==='checkbox'
+   if(event.key==='Delete'&&(!typing||checkboxFocused)&&!actionDialog&&!previewFile&&!activityOpen&&!storageOpen&&!duplicatesOpen&&!movePicker&&!tagsOpen&&!labelManagerOpen){
     const targets=selected.length?selected:(focusedFile?[focusedFile]:[])
     if(targets.length){
      event.preventDefault()
@@ -491,6 +488,10 @@ useEffect(()=>{
      return
     }
    }
+   if(typing||actionDialog||previewFile||activityOpen||storageOpen||duplicatesOpen||movePicker||tagsOpen||labelManagerOpen)return
+
+   if(modifier&&key==='a'){event.preventDefault();toggleSelectAll();return}
+   if(modifier&&event.altKey&&key==='n'){event.preventDefault();handleCreateFolder();return}
    if(event.key==='F2'&&single){event.preventDefault();void runAction(single,'rename');return}
    if(modifier&&event.altKey&&(key==='p'||key==='f')&&selected.length){
     event.preventDefault();const kind=key==='p'?'pinned':'favorites'
