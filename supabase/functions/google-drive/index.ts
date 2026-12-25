@@ -307,6 +307,7 @@ async function createApprovalRequest(
   if (!metaResponse.ok) throw new DriveError('file_unavailable', 'The selected document could not be verified in Google Drive.', 404)
   const file = await metaResponse.json() as { id?: string; name?: string; mimeType?: string; trashed?: boolean }
   if (file.trashed || !file.id) throw new DriveError('file_unavailable', 'Files in the trash cannot be sent for approval.')
+  if (file.mimeType === 'application/vnd.google-apps.folder') throw new DriveError('invalid_file', 'Folders cannot be sent for document approval. Choose a file instead.')
   const { data: request, error } = await admin.from('docvault_approval_requests').insert({
     owner_id: userId,
     approver_id: approver.id,
