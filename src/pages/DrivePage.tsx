@@ -170,7 +170,7 @@ export default function DrivePage({onReconnect,userId,userEmail='',openStorageOn
   setNotice(`${file.name} ${current.includes(file.id)?'removed from':'added to'} ${kind}.`)
  }
  const [files,setFiles]=useState<DriveFile[]>([]),[nextPageToken,setNextPageToken]=useState<string>(),[loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[uploading,setUploading]=useState(false),[uploadPaused,setUploadPaused]=useState(false),[uploadProgress,setUploadProgress]=useState(0),[uploadSpeed,setUploadSpeed]=useState(0),[uploadFileName,setUploadFileName]=useState(''),[uploadFileSize,setUploadFileSize]=useState(0),[networkSpeed,setNetworkSpeed]=useState<number|null>(null),[uploadJobs,setUploadJobs]=useState<UploadJob[]>([]),[soundEnabled,setSoundEnabled]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[needsReconnect,setNeedsReconnect]=useState(false),[folderPath,setFolderPath]=useState<Array<{id:string;name:string}>>([]),[creatingFolder,setCreatingFolder]=useState(false),[query,setQuery]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[typeFilter,setTypeFilter]=useState('all'),[dateFilter,setDateFilter]=useState('any'),[sizeFilter,setSizeFilter]=useState('any'),[minSize,setMinSize]=useState(''),[maxSize,setMaxSize]=useState(''),[dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState(''),[sortBy,setSortBy]=useState('modified-desc'),[activeMenu,setActiveMenu]=useState<string|null>(null),[busyFile,setBusyFile]=useState<string|null>(null),[view,setView]=useState<'list'|'grid'>('grid'),[previewFile,setPreviewFile]=useState<DriveFile|null>(null),[previewImageUrl,setPreviewImageUrl]=useState(''),[previewLoading,setPreviewLoading]=useState(false),[previewError,setPreviewError]=useState(''),[selectedIds,setSelectedIds]=useState<string[]>([]),[bulkBusy,setBulkBusy]=useState(false)
- const inputRef=useRef<HTMLInputElement>(null),searchInputRef=useRef<HTMLInputElement>(null),searchTimer=useRef<number|undefined>(undefined),pauseRef=useRef(false),cancelRef=useRef(false),resumeWaiters=useRef<Array<()=>void>>([]),soundRef=useRef(true)
+ const inputRef=useRef<HTMLInputElement>(null),searchInputRef=useRef<HTMLInputElement>(null),searchTimer=useRef<number|undefined>(undefined),pauseRef=useRef(false),cancelRef=useRef(false),resumeWaiters=useRef<Array<()=>void>>([]),soundRef=useRef(true),loadRequestRef=useRef(0)
  const [activityOpen,setActivityOpen]=useState(false),[activities,setActivities]=useState<DriveActivity[]>([]),[activityLoading,setActivityLoading]=useState(false),[activityError,setActivityError]=useState(''),[activityQuery,setActivityQuery]=useState(''),[activityFilter,setActivityFilter]=useState('all')
  const [menuPosition,setMenuPosition]=useState<{top:number;left:number}|null>(null)
  const [storageOpen,setStorageOpen]=useState(false),[storageScanning,setStorageScanning]=useState(false),[storageProgress,setStorageProgress]=useState(''),[storageFiles,setStorageFiles]=useState<DriveFile[]>([]),[storageError,setStorageError]=useState(''),[driveQuota,setDriveQuota]=useState<{storageQuota:{limit?:string;usage?:string;usageInDrive?:string;usageInDriveTrash?:string}|null}|null>(null)
@@ -269,10 +269,22 @@ export default function DrivePage({onReconnect,userId,userEmail='',openStorageOn
   }
  })
  const loadFiles=useCallback(async(pageToken?:string,preserveNotice=false,searchText=query)=>{
+  const requestId=++loadRequestRef.current
   if(pageToken)setLoadingMore(true);else setLoading(true);setError('');if(!preserveNotice)setNotice('');setNeedsReconnect(false)
-  try{const page=await listDriveFiles(pageToken,currentFolderId,searchText.trim()||undefined);const hiddenIds:string[] = (()=>{try{return JSON.parse(localStorage.getItem(`docvault:hidden:${userEmail}`)||'[]')}catch{return []}})();const visiblePage=page.files.filter(file=>!hiddenIds.includes(file.id));setFiles(current=>pageToken?[...current,...visiblePage]:visiblePage);setNextPageToken(page.nextPageToken);if(!page.metadataSynced)setNotice('Drive items loaded, but the Doc Vault metadata index could not be updated.')}
-  catch(e){const message=readableError(e);setError(message);const lower=message.toLowerCase();setNeedsReconnect(lower.includes('sign in again')||lower.includes('reauthorize')||lower.includes('denied'))}
-  finally{setLoading(false);setLoadingMore(false)}
+  try{
+   const page=await listDriveFiles(pageToken,currentFolderId,searchText.trim()||undefined)
+   if(requestId!==loadRequestRef.current)return
+   const hiddenIds:string[] = (()=>{try{return JSON.parse(localStorage.getItem(`docvault:hidden:${userEmail}`)||'[]')}catch{return []}})()
+   const visiblePage=page.files.filter(file=>!hiddenIds.includes(file.id))
+   setFiles(current=>pageToken?[...current,...visiblePage]:visiblePage)
+   setNextPageToken(page.nextPageToken)
+   if(!page.metadataSynced)setNotice('Drive items loaded, but the Doc Vault metadata index could not be updated.')
+  }catch(e){
+   if(requestId!==loadRequestRef.current)return
+   const message=readableError(e);setError(message);const lower=message.toLowerCase();setNeedsReconnect(lower.includes('sign in again')||lower.includes('reauthorize')||lower.includes('denied'))
+  }finally{
+   if(requestId===loadRequestRef.current){setLoading(false);setLoadingMore(false)}
+  }
  },[currentFolderId,query,userEmail])
  useEffect(()=>{setSelectedIds([]);void loadFiles(undefined,false,'')},[currentFolderId])
  useEffect(()=>{setSelectedIds([]);window.clearTimeout(searchTimer.current);searchTimer.current=window.setTimeout(()=>{void loadFiles(undefined,false,query)},350);return()=>window.clearTimeout(searchTimer.current)},[query,loadFiles])
