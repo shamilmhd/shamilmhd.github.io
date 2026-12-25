@@ -378,10 +378,13 @@ useEffect(()=>{
   if(!movePicker||movePicker.busy)return
   const destinationId=movePicker.destinationId
   const destination=movePicker.path.find(item=>item.id===destinationId)??movePicker.folders.find(item=>item.id===destinationId)
-  if(movePicker.itemIds.includes(destinationId??'')){
-   setMovePicker(current=>current?{...current,error:'An item cannot be moved into itself.'}:current);return
-  }
-  setMovePicker(current=>current?{...current,busy:true,error:''}:current)
+  if(destinationId&&movePicker.itemIds.includes(destinationId)){
+    setMovePicker(current=>current?{...current,error:'An item cannot be moved into itself.'}:current);return
+   }
+   if(movePicker.path.some(part=>movePicker.itemIds.includes(part.id))){
+    setMovePicker(current=>current?{...current,error:'A folder cannot be moved into one of its own subfolders.'}:current);return
+   }
+   setMovePicker(current=>current?{...current,busy:true,error:''}:current)
   try{
    for(const id of movePicker.itemIds)await performDriveAction('move',id,{destinationFolderId:destinationId??''})
    const count=movePicker.itemIds.length
