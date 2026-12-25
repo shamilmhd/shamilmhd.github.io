@@ -170,7 +170,7 @@ export default function DrivePage({onReconnect,userId,userEmail='',openStorageOn
   setNotice(`${file.name} ${current.includes(file.id)?'removed from':'added to'} ${kind}.`)
  }
  const [files,setFiles]=useState<DriveFile[]>([]),[nextPageToken,setNextPageToken]=useState<string>(),[loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[uploading,setUploading]=useState(false),[uploadPaused,setUploadPaused]=useState(false),[uploadProgress,setUploadProgress]=useState(0),[uploadSpeed,setUploadSpeed]=useState(0),[uploadFileName,setUploadFileName]=useState(''),[uploadFileSize,setUploadFileSize]=useState(0),[networkSpeed,setNetworkSpeed]=useState<number|null>(null),[uploadJobs,setUploadJobs]=useState<UploadJob[]>([]),[soundEnabled,setSoundEnabled]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[needsReconnect,setNeedsReconnect]=useState(false),[folderPath,setFolderPath]=useState<Array<{id:string;name:string}>>([]),[creatingFolder,setCreatingFolder]=useState(false),[query,setQuery]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[typeFilter,setTypeFilter]=useState('all'),[dateFilter,setDateFilter]=useState('any'),[sizeFilter,setSizeFilter]=useState('any'),[minSize,setMinSize]=useState(''),[maxSize,setMaxSize]=useState(''),[dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState(''),[sortBy,setSortBy]=useState('modified-desc'),[activeMenu,setActiveMenu]=useState<string|null>(null),[busyFile,setBusyFile]=useState<string|null>(null),[view,setView]=useState<'list'|'grid'>('grid'),[previewFile,setPreviewFile]=useState<DriveFile|null>(null),[previewImageUrl,setPreviewImageUrl]=useState(''),[previewLoading,setPreviewLoading]=useState(false),[previewError,setPreviewError]=useState(''),[selectedIds,setSelectedIds]=useState<string[]>([]),[bulkBusy,setBulkBusy]=useState(false)
- const inputRef=useRef<HTMLInputElement>(null),searchInputRef=useRef<HTMLInputElement>(null),searchTimer=useRef<number|undefined>(undefined),pauseRef=useRef(false),cancelRef=useRef(false),resumeWaiters=useRef<Array<()=>void>>([]),soundRef=useRef(true),loadRequestRef=useRef(0),movePickerRequestRef=useRef(0)
+ const inputRef=useRef<HTMLInputElement>(null),searchInputRef=useRef<HTMLInputElement>(null),searchTimer=useRef<number|undefined>(undefined),pauseRef=useRef(false),cancelRef=useRef(false),resumeWaiters=useRef<Array<()=>void>>([]),soundRef=useRef(true),loadRequestRef=useRef(0),movePickerRequestRef=useRef(0),storageScanRequestRef=useRef(0)
  const [activityOpen,setActivityOpen]=useState(false),[activities,setActivities]=useState<DriveActivity[]>([]),[activityLoading,setActivityLoading]=useState(false),[activityError,setActivityError]=useState(''),[activityQuery,setActivityQuery]=useState(''),[activityFilter,setActivityFilter]=useState('all')
  const [menuPosition,setMenuPosition]=useState<{top:number;left:number}|null>(null)
  const [storageOpen,setStorageOpen]=useState(false),[storageScanning,setStorageScanning]=useState(false),[storageProgress,setStorageProgress]=useState(''),[storageFiles,setStorageFiles]=useState<DriveFile[]>([]),[storageError,setStorageError]=useState(''),[driveQuota,setDriveQuota]=useState<{storageQuota:{limit?:string;usage?:string;usageInDrive?:string;usageInDriveTrash?:string}|null}|null>(null)
@@ -616,9 +616,10 @@ useEffect(()=>{
   try{for(const id of duplicateSelected)await performDriveAction('trash',id);setDuplicateFiles(current=>current.filter(file=>!duplicateSelected.includes(file.id)));setDuplicateSelected([]);setNotice(`${duplicateSelected.length} selected duplicate file(s) moved to Google Drive Trash.`)}catch(error){setDuplicateError(readableError(error))}finally{setDuplicateBusy(false)}
  }
  async function scanStorage(){
+  const requestId=++storageScanRequestRef.current
   setStorageOpen(true);setStorageScanning(true);setStorageError('');setStorageFiles([]);setStorageProgress('Scanning My Drive…')
   try{
-   try{const quota=await getDriveStorageQuota();setDriveQuota(quota);localStorage.setItem(`docvault:drive-quota:${userEmail}`,JSON.stringify(quota))}catch(quotaError){console.warn('Google storage quota unavailable',quotaError)}
+   try{const quota=await getDriveStorageQuota();if(requestId!==storageScanRequestRef.current)return;setDriveQuota(quota);localStorage.setItem(`docvault:drive-quota:${userEmail}`,JSON.stringify(quota))}catch(quotaError){console.warn('Google storage quota unavailable',quotaError)}
    const queue:Array<{id?:string;name:string}>=[{name:'My Drive'}],seenFolders=new Set<string>(),seenFiles=new Set<string>(),found:DriveFile[]=[]
    while(queue.length&&seenFolders.size<1000&&found.length<5000){
     const folder=queue.shift()!
@@ -626,22 +627,24 @@ useEffect(()=>{
     let token:string|undefined
     do{
      const page=await listDriveFiles(token,folder.id,undefined)
+     if(requestId!==storageScanRequestRef.current)return
      for(const file of page.files){
       if(file.mimeType===FOLDER_MIME){if(!seenFolders.has(file.id))queue.push({id:file.id,name:file.name})}
       else if(!seenFiles.has(file.id)){seenFiles.add(file.id);found.push(file)}
      }
-     setStorageProgress(`Scanned ${seenFolders.size+1} folders · found ${found.length} files`)
+     if(requestId===storageScanRequestRef.current)setStorageProgress(`Scanned ${seenFolders.size+1} folders · found ${found.length} files`)
      token=page.nextPageToken
     }while(token&&found.length<5000)
    }
+   if(requestId!==storageScanRequestRef.current)return
    setStorageFiles(found)
    const summary={bytes:found.reduce((sum,file)=>sum+Math.max(0,Number(file.size)||0),0),count:found.length,scannedAt:new Date().toISOString()}
    localStorage.setItem(`docvault:storage-summary:${userEmail}`,JSON.stringify(summary))
    window.dispatchEvent(new CustomEvent('docvault:storage-updated',{detail:summary}))
    if(queue.length||found.length>=5000)setStorageProgress(`Scan limit reached · ${found.length} files found`)
    else setStorageProgress(`Scan complete · ${found.length} files across ${seenFolders.size+1} folders`)
-  }catch(e){setStorageError(readableError(e))}
-  finally{setStorageScanning(false)}
+  }catch(e){if(requestId===storageScanRequestRef.current)setStorageError(readableError(e))}
+  finally{if(requestId===storageScanRequestRef.current)setStorageScanning(false)}
  }
  const storageBytes=storageFiles.reduce((sum,file)=>sum+Math.max(0,Number(file.size)||0),0)
  const storageCategories=(()=>{const groups=new Map<string,{bytes:number;count:number}>();for(const file of storageFiles){const kind=fileKind(file),label=kind==='image'?'Images':kind==='video'?'Videos':kind==='pdf'?'PDFs':kind==='doc'?'Documents':kind==='sheet'?'Spreadsheets':kind==='slides'?'Presentations':kind==='audio'?'Audio':kind==='archive'?'Archives':'Other';const item=groups.get(label)||{bytes:0,count:0};item.bytes+=Math.max(0,Number(file.size)||0);item.count++;groups.set(label,item)}return [...groups.entries()].map(([name,value])=>({name,...value})).sort((a,b)=>b.bytes-a.bytes)})()
