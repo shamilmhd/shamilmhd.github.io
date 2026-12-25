@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, AlertCircle, BarChart3, Clock3, Cloud, WandSparkles, FileText, Files, Folder, HardDrive, Heart, LoaderCircle, Pin, Settings, Share2, Trash2, UploadCloud, RefreshCw, Search, ArrowUpRight } from 'lucide-react'
+import { Activity, AlertCircle, BarChart3, Clock3, Cloud, WandSparkles, FileText, Files, Folder, HardDrive, Heart, LoaderCircle, Pin, Settings, Share2, Trash2, UploadCloud, RefreshCw, Search, ArrowUpRight, MoreHorizontal, X, ChevronRight } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { consumeGoogleRefreshToken, isSupabaseConfigured, supabase } from './services/supabase'
 import { saveGoogleRefreshToken, getDriveStorageQuota, type DriveStorageQuota } from './services/googleDrive'
