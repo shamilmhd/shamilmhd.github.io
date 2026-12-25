@@ -133,6 +133,7 @@ function Dashboard({onOpenFiles,onReconnect,userEmail}:{onOpenFiles:()=>void;onR
  const donutStops=fileGroups.reduce((state,item)=>{const start=state.offset;const end=start+item.count/groupTotal*100;state.parts.push(`${item.color} ${start}% ${end}%`);state.offset=end;return state},{offset:0,parts:[] as string[]})
  return <section className="dashboard dashboard-mockup">
   <div className="mockup-hero">
+   <img className="mockup-brand-logo" src="/brand/doc-vault-logo.svg" alt="Doc Vault — Secure, Organize, Collaborate" />
    <div className="mockup-hero-copy">
     <span className="mockup-kicker">YOUR PERSONAL WORKSPACE</span>
     <h1>Welcome back, <em>{firstName}</em> 👋</h1>
