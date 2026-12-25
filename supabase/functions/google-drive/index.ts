@@ -559,7 +559,7 @@ async function downloadRevision(accessToken: string, fileId: string, revisionId:
   return json({ mimeType: response.headers.get('Content-Type') || 'application/octet-stream', base64: btoa(binary) })
 }
 
-async function restoreRevision(accessToken: string, fileId: string, revisionId: string): Promise<Response> {
+async function restoreRevision(accessToken: string, admin: ReturnType<typeof clients>['adminClient'], userId: string, fileId: string, revisionId: string): Promise<Response> {
   if (!fileId || !revisionId) throw new DriveError('bad_request', 'A file and version ID are required.')
   const base = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`
   const metaResponse = await fetch(`${base}?fields=id,name,mimeType`, { headers: { Authorization: `Bearer ${accessToken}` } })
@@ -574,7 +574,17 @@ async function restoreRevision(accessToken: string, fileId: string, revisionId: 
   const uploadUrl = `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`
   const updateResponse = await fetch(uploadUrl, { method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': contentType }, body: await revisionResponse.arrayBuffer() })
   if (!updateResponse.ok) throw new DriveError('google_error', 'Could not restore this version as the current file.', updateResponse.status)
-  return json({ success: true, name: meta.name ?? 'File' })
+  const fileName = meta.name ?? 'File'
+  const { error: notificationError } = await admin.from('document_notifications').insert({
+    user_id: userId,
+    type: 'document_modified',
+    title: 'Document modified',
+    message: `A previous version of “${fileName}” was restored.`,
+    document_id: fileId,
+    document_name: fileName,
+  })
+  if (notificationError) console.error('[google-drive] Restore notification insert failed:', { code: notificationError.code, message: notificationError.message })
+  return json({ success: true, name: fileName })
 }
 
 async function performFileAction(
@@ -1197,7 +1207,7 @@ Deno.serve(async (request) => {
     if (body.action === 'storage_quota') return await getStorageQuota(token)
     if (body.action === 'revisions_list') return await listRevisions(token, body.fileId ?? '')
     if (body.action === 'revision_download') return await downloadRevision(token, body.fileId ?? '', body.revisionId ?? '')
-    if (body.action === 'revision_restore') return await restoreRevision(token, body.fileId ?? '', body.revisionId ?? '')
+    if (body.action === 'revision_restore') return await restoreRevision(token, adminClient, user.id, body.fileId ?? '', body.revisionId ?? '')
 
     if (body.action === 'start_upload') {
       return await startResumableUpload(body, token)
