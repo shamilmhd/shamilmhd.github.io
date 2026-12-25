@@ -7,12 +7,15 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07152f",
-  "theme_color": "#07152f",
-  "categories": ["productivity", "business"],
+  "background_color": "#06132d",
+  "theme_color": "#06132d",
+  "categories": [
+    "productivity",
+    "business"
+  ],
   "icons": [
     {
-      "src": "/icons/doc-vault-icon.svg",
+      "src": "/brand/doc-vault-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
