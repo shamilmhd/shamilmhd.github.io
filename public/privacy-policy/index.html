@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="Doc Vault Privacy Policy. Learn how Doc Vault handles account information, Google Drive data, document sharing and security.">
+  <title>Privacy Policy | Doc Vault</title>
+  <style>
+    :root{color-scheme:light;--navy:#101b2d;--slate:#26364a;--muted:#64748b;--line:#e2e8f0;--bg:#f5f6f8;--accent:#d97706}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font:15px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{background:var(--navy);color:#fff;padding:22px max(24px,calc((100% - 1040px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:-.02em;font-size:19px}.mark{width:38px;height:38px;border-radius:12px;background:#f59e0b;display:grid;place-items:center;color:#101b2d;font-size:20px;font-weight:900}
+    header a{color:#dbeafe;text-decoration:none;font-size:13px}main{max-width:900px;margin:48px auto;padding:0 24px 64px}.hero{background:linear-gradient(135deg,#101b2d,#26364a);color:#fff;padding:38px;border-radius:20px;margin-bottom:24px}.eyebrow{color:#fbbf24;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:750}.hero h1{font-size:clamp(32px,5vw,44px);line-height:1.12;letter-spacing:-.04em;margin:10px 0}.hero p{color:#dbe4ef;margin:0;max-width:650px}.updated{font-size:12px;color:#cbd5e1;margin-top:18px}
+    .notice,.section{background:#fff;border:1px solid var(--line);border-radius:15px;padding:25px 28px;margin:16px 0}.notice{border-left:4px solid var(--accent);color:#475569}.section h2{font-size:19px;letter-spacing:-.02em;color:var(--navy);margin:0 0 10px}.section p{margin:8px 0;color:#475569}.section ul{padding-left:22px;color:#475569;margin:8px 0}.section li{margin:6px 0}a{color:#1d4ed8;text-underline-offset:3px}.section strong{color:#26364a}
+    footer{max-width:900px;margin:-35px auto 0;padding:0 24px 40px;color:#64748b;font-size:12px}footer a{color:#475569}
+    @media(max-width:600px){header{padding:16px 20px}.hero{padding:27px 23px;border-radius:16px}main{margin:25px auto;padding:0 15px 55px}.section,.notice{padding:20px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true">D</span><span>Doc Vault</span></div>
+    <a href="/">Back to Doc Vault ↗</a>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow">Trust · Privacy · Control</div>
+      <h1>Privacy Policy</h1>
+      <p>This policy explains how Doc Vault handles information when you use the website, connect Google Drive, manage documents or use collaboration features.</p>
+      <div class="updated">Effective date: 25 December 2026</div>
+    </section>
+    <div class="notice"><strong>In brief:</strong> Your documents are stored in your Google Drive. Doc Vault uses Supabase for sign-in and application data, and uses Google services to perform Drive operations you request. Do not upload or share information unless you are authorised to do so.</div>
+
+    <section class="section"><h2>1. Information we handle</h2>
+      <p>Depending on the features you use, Doc Vault may handle:</p>
+      <ul><li><strong>Account information:</strong> your Google account email address, user identifier and basic profile information returned during sign-in.</li>
+      <li><strong>Google Drive information:</strong> file names, file identifiers, MIME types, sizes, timestamps, folder relationships and sharing details needed to display and manage your Drive.</li>
+      <li><strong>Application records:</strong> notification entries, document activity metadata, approval requests and decisions, and file-request settings and upload records.</li>
+      <li><strong>Security and connection data:</strong> authentication session information and encrypted Google Drive refresh-token credentials required to maintain your connection.</li>
+      <li><strong>Local preferences:</strong> interface settings and organisation preferences that may be stored in your browser.</li></ul>
+    </section>
+
+    <section class="section"><h2>2. How Google Drive is used</h2>
+      <p>When you connect Google Drive, Doc Vault uses Google OAuth and the permissions shown on Google's consent screen to perform the Drive operations you request, such as listing, uploading, downloading, organising, previewing and sharing files.</p>
+      <p>Doc Vault does not claim ownership of your documents. Your original files remain in Google Drive. File-request uploads are saved to the destination folder selected by the owner of that request. Secure sharing and approval features process the file identifiers and related metadata needed to provide those features.</p>
+      <p>Google Drive access is associated with the Google account that connected it. Signing in to Doc Vault with a different account does not, by itself, grant access to another user's private Drive.</p>
+    </section>
+
+    <section class="section"><h2>3. Supabase and data storage</h2>
+      <p>Doc Vault uses Supabase for authentication, database services and server-side functions. Application records such as account identifiers, document metadata, notifications, approval records and file-request records may be stored in the project's Supabase database.</p>
+      <p>Google Drive refresh-token credentials are encrypted before being stored by the server-side application. Access to application records is intended to be restricted to the relevant signed-in user or to authorised server-side operations.</p>
+    </section>
+
+    <section class="section"><h2>4. Document processing and AI features</h2>
+      <p>Document text extraction and OCR for the Doc Vault AI feature are performed in your browser using local browser-side libraries. AI responses are requested from an Ollama service running on the user's own computer at localhost. The configured model is DeepSeek-R1 1.5B.</p>
+      <p>When you use this feature, extracted document text and your prompt are sent to that local Ollama service. Doc Vault's current implementation does not intentionally send this AI prompt and extracted text to a hosted AI provider. This may change if the application is updated, in which case this policy should be revised.</p>
+    </section>
+
+    <section class="section"><h2>5. Sharing and approval workflows</h2>
+      <p>If you create a file-request link or secure sharing link, the information needed to operate that link may be stored, including a token hash, file metadata, expiry settings and download limits. Anyone you give a valid public upload or sharing link to may be able to use it within the restrictions you configure.</p>
+      <p>When you send an approval request, Doc Vault stores the selected file's identifier and name, the requester and approver account identifiers, the request message, status and any reviewer comment. Notifications are created for the relevant Doc Vault accounts.</p>
+    </section>
+
+    <section class="section"><h2>6. How information is used</h2>
+      <ul><li>To authenticate users and maintain their sessions.</li><li>To connect to Google Drive and carry out user-requested file operations.</li><li>To provide notifications, file requests, secure sharing and document approvals.</li><li>To protect the service, diagnose errors and prevent misuse.</li><li>To maintain and improve Doc Vault functionality.</li></ul>
+    </section>
+
+    <section class="section"><h2>7. When information is shared</h2>
+      <p>Information is processed by the services required to operate Doc Vault, including Google services and Supabase. Information may also be disclosed where required by applicable law or to address security, fraud or abuse. Doc Vault does not sell personal information.</p>
+      <p>When you use sharing or file-request features, you are responsible for choosing recipients and understanding that those recipients may access the information or files made available through the feature.</p>
+    </section>
+
+    <section class="section"><h2>8. Retention and deletion</h2>
+      <p>Application records may be retained while your account and related features are in use, or as needed for security, operational and legal purposes. Deleting a file from Doc Vault may affect the corresponding Google Drive file only where you explicitly use a Drive delete action. Removing an application record does not necessarily delete the original file from Google Drive.</p>
+      <p>You can revoke Doc Vault's Google access from your Google Account's third-party connections settings. You can also stop using the service and request deletion of associated application data through the contact route provided by the developer.</p>
+    </section>
+
+    <section class="section"><h2>9. Security</h2>
+      <p>Doc Vault uses Google OAuth, authenticated server-side requests, database access controls and encrypted storage for Google Drive refresh-token credentials. No internet service or storage system can be guaranteed completely secure. Keep your Google account secure and do not share private access links or credentials.</p>
+    </section>
+
+    <section class="section"><h2>10. Children's privacy</h2>
+      <p>Doc Vault is not designed specifically for children and is not knowingly intended to collect personal information from children in violation of applicable law.</p>
+    </section>
+
+    <section class="section"><h2>11. Changes to this policy</h2>
+      <p>This policy may be updated when Doc Vault's features, data practices or legal requirements change. The effective date at the top of this page will be updated when a revised policy is published.</p>
+    </section>
+
+    <section class="section"><h2>12. Contact and privacy requests</h2>
+      <p>For privacy questions, access or deletion requests, or concerns about how Doc Vault handles information, contact the Doc Vault developer using the contact details published on the project's GitHub profile:</p>
+      <p><a href="https://github.com/shamilmhd">GitHub — Doc Vault developer</a></p>
+      <p>Please do not post private account information, access tokens or document contents in a public issue.</p>
+    </section>
+  </main>
+  <footer>© 2026 Doc Vault. This page describes the current application implementation and should be reviewed whenever data practices or integrations change.</footer>
+</body>
+</html>
