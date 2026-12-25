@@ -11,7 +11,7 @@ import type { FileTag, FileTagMap } from '../services/fileTags'
 
 import '../files-page.css'
 
-interface DrivePageProps { onReconnect: () => void; userEmail?: string; openStorageOnMount?: boolean }
+interface DrivePageProps { onReconnect: () => void; userId: string; userEmail?: string; openStorageOnMount?: boolean }
 type UploadJob = { id: string; name: string; size: number; percent: number; uploadedBytes: number; speed: number; status: 'queued'|'uploading'|'paused'|'done'|'cancelled'|'error'; message?: string }
 type SecureShareDialogState = { file: DriveFile; mode: 'create'|'manage'; password: string; expiresInDays: number; allowDownload: boolean; maxDownloads: number; links: Awaited<ReturnType<typeof listSecureShareLinks>>['links']; loading: boolean; busy: boolean; createdUrl?: string }
 const FOLDER_MIME='application/vnd.google-apps.folder'
@@ -154,7 +154,7 @@ function FileInformation({details}:{details:unknown}){
  </div>
 }
 
-export default function DrivePage({onReconnect,userEmail='',openStorageOnMount=false}:DrivePageProps){
+export default function DrivePage({onReconnect,userId,userEmail='',openStorageOnMount=false}:DrivePageProps){
  const labelKey=(kind:'favorites'|'pinned'|'hidden')=>`docvault:${kind}:${userEmail}`
  const readLabelIds=(kind:'favorites'|'pinned'|'hidden'):string[]=>{try{return JSON.parse(localStorage.getItem(labelKey(kind))||'[]')}catch{return []}}
  const [favoriteIds,setFavoriteIds]=useState<string[]>(()=>readLabelIds('favorites'))
@@ -325,7 +325,7 @@ useEffect(()=>{
       setUploadFileName(file.name);setUploadFileSize(file.size);setUploadProgress(0);setUploadSpeed(0);setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:'uploading'}:item))
       try{
         const result=await uploadDriveFile(file,currentFolderId,{isPaused:()=>pauseRef.current,isCancelled:()=>cancelRef.current,waitUntilResumed:()=>new Promise<void>(resolve=>{resumeWaiters.current.push(resolve)}),onProgress:p=>{setUploadProgress(p.percent);setUploadSpeed(p.speedBytesPerSecond);setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,percent:p.percent,uploadedBytes:p.uploadedBytes,speed:p.speedBytesPerSecond}:item))}})
-        setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:'done',percent:100,uploadedBytes:file.size,speed:0}:item));void (async()=>{try{const {data:{user}}=await supabase?.auth.getUser()??{data:{user:null}};if(user){const {error}=await supabase!.from('document_notifications').insert({user_id:user.id,type:'upload',title:'File uploaded',message:`You uploaded “${result.file.name}” to Google Drive.`,document_id:result.file.id,document_name:result.file.name});if(error)console.warn('Upload notification could not be created:',error.message)}}catch(error){console.warn('Upload notification could not be created:',error)}})();setNotice(result.metadataSynced?`“${result.file.name}” was uploaded to Google Drive.`:`“${result.file.name}” was uploaded, but the metadata index could not be updated.`);playUploadSound('done')
+        setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:'done',percent:100,uploadedBytes:file.size,speed:0}:item));void (async()=>{try{if(!supabase)throw new Error('Supabase is not configured');const {error}=await supabase.from('document_notifications').insert({user_id:userId,type:'upload',title:'File uploaded',message:`You uploaded “${result.file.name}” to Google Drive.`,document_id:result.file.id,document_name:result.file.name});if(error)throw error}catch(error){console.error('Upload notification could not be created:',error)}})();setNotice(result.metadataSynced?`“${result.file.name}” was uploaded to Google Drive.`:`“${result.file.name}” was uploaded, but the metadata index could not be updated.`);playUploadSound('done')
       }catch(e){const message=readableError(e),cancelled=message.toLowerCase().includes('cancelled')||cancelRef.current;setUploadJobs(current=>current.map(item=>item.id===job.id?{...item,status:cancelled?'cancelled':'error',message}:item));if(!cancelled){setError(message);setNeedsReconnect(message.toLowerCase().includes('sign in again')||message.toLowerCase().includes('denied'));playUploadSound('error')}if(cancelled)break}
     }
     if(cancelRef.current){setUploadJobs(current=>current.map(item=>item.status==='queued'?{...item,status:'cancelled',message:'Cancelled'}:item));playUploadSound('cancel')}
