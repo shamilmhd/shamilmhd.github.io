@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="Doc Vault is a Google Drive workspace for organising, managing, sharing and reviewing documents securely.">
+  <title>Doc Vault — Your Google Drive Workspace</title>
+  <style>
+    :root{color-scheme:light;--navy:#101b2d;--slate:#26364a;--muted:#64748b;--line:#e2e8f0;--bg:#f5f6f8;--orange:#f59e0b;--green:#36a675}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:#172033;font:15px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{background:var(--navy);color:#fff;padding:18px max(24px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:780;letter-spacing:-.03em}.mark{width:38px;height:38px;border-radius:12px;background:var(--orange);display:grid;place-items:center;color:var(--navy);font-size:20px;font-weight:900}
+    nav{display:flex;gap:22px;align-items:center;flex-wrap:wrap}nav a{color:#dbe4ef;text-decoration:none;font-size:12px}nav a:hover{color:#fff}
+    main{max-width:1100px;margin:auto;padding:42px 24px 64px}.hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#101b2d 0%,#26364a 70%,#344b64 100%);color:#fff;border-radius:24px;padding:clamp(30px,6vw,64px);min-height:390px;display:flex;align-items:center}.hero:after{content:"";position:absolute;width:390px;height:390px;border:1px solid rgba(255,255,255,.10);border-radius:50%;right:-100px;top:-120px;box-shadow:0 0 0 42px rgba(255,255,255,.025),0 0 0 84px rgba(255,255,255,.02)}.hero-content{position:relative;z-index:1;max-width:680px}.eyebrow{color:#fbbf24;text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:800}.hero h1{font-size:clamp(36px,6vw,58px);line-height:1.08;letter-spacing:-.055em;margin:13px 0 17px}.hero p{max-width:610px;color:#dbe4ef;font-size:16px;margin:0}.actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:27px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 17px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:750}.primary{background:var(--orange);color:var(--navy)}.secondary{border:1px solid rgba(255,255,255,.28);color:#fff}
+    .intro{max-width:760px;margin:42px auto 24px;text-align:center}.intro h2{font-size:26px;letter-spacing:-.04em;color:var(--navy);margin:0 0 9px}.intro p{color:#64748b;margin:0}
+    .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:24px}.feature{background:#fff;border:1px solid var(--line);border-radius:15px;padding:22px}.ico{width:39px;height:39px;border-radius:11px;display:grid;place-items:center;background:#eef2ff;color:#5145a5;font-size:19px}.feature h3{font-size:15px;margin:13px 0 5px;color:var(--navy)}.feature p{font-size:12px;color:#64748b;margin:0}
+    .trust{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:24px}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:24px}.panel h2{font-size:18px;margin:0 0 8px;color:var(--navy)}.panel p,.panel li{font-size:12px;color:#64748b}.panel ul{padding-left:19px;margin-bottom:0}.links{display:grid;gap:10px}.links a{color:#1d4ed8;font-size:12px;text-decoration:none}.links a:hover{text-decoration:underline}
+    footer{background:var(--navy);color:#cbd5e1;padding:25px max(24px,calc((100% - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;font-size:11px}footer a{color:#e2e8f0;text-decoration:none;margin-left:15px}
+    @media(max-width:760px){header{align-items:flex-start;flex-direction:column}nav{gap:14px}.features{grid-template-columns:1fr}.trust{grid-template-columns:1fr}.hero{min-height:0}.intro{text-align:left}}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" style="color:inherit;text-decoration:none"><span class="mark" aria-hidden="true">D</span><span>Doc Vault</span></a>
+    <nav aria-label="Main navigation"><a href="#features">Features</a><a href="#security">Security</a><a href="/privacy-policy/">Privacy</a><a href="/terms-of-service/">Terms</a><a href="https://github.com/shamilmhd/shamilmhd.github.io">GitHub</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <div class="eyebrow">Your files · Your workspace · Your control</div>
+        <h1>A clearer way to manage your Google Drive.</h1>
+        <p>Doc Vault brings document organisation, file requests, secure sharing, activity notifications and approval workflows together in one focused workspace.</p>
+        <div class="actions"><a class="btn primary" href="/">Open Doc Vault workspace ↗</a><a class="btn secondary" href="#features">Explore features</a></div>
+      </div>
+    </section>
+    <section class="intro" id="features">
+      <h2>Everything around your documents, in one place.</h2>
+      <p>Use your own Google account and connected Google Drive to work with your documents through a single interface.</p>
+    </section>
+    <section class="features" aria-label="Doc Vault features">
+      <article class="feature"><span class="ico" aria-hidden="true">▤</span><h3>Document management</h3><p>Browse, upload, preview and organise files stored in your connected Google Drive.</p></article>
+      <article class="feature"><span class="ico" aria-hidden="true">↗</span><h3>File requests</h3><p>Collect files through request links and save submitted files to the configured Drive destination.</p></article>
+      <article class="feature"><span class="ico" aria-hidden="true">⌁</span><h3>Secure sharing</h3><p>Create managed sharing links with configurable expiry and access controls where supported.</p></article>
+      <article class="feature"><span class="ico" aria-hidden="true">◷</span><h3>Activity notifications</h3><p>See in-app updates for supported document uploads, requests and sharing events.</p></article>
+      <article class="feature"><span class="ico" aria-hidden="true">✓</span><h3>Document approvals</h3><p>Send review requests to other Doc Vault accounts and track approval decisions and comments.</p></article>
+      <article class="feature"><span class="ico" aria-hidden="true">✧</span><h3>Document assistance</h3><p>Use available text extraction and locally configured AI-assisted tools to help work with documents.</p></article>
+    </section>
+    <section class="trust" id="security">
+      <article class="panel"><h2>Designed around your connected Drive</h2><p>Doc Vault uses Google sign-in and Google Drive permissions to carry out the file operations you request. Your original documents remain in your Google Drive. Signing in to Doc Vault does not, by itself, grant access to another user's private Drive.</p><ul><li>Connect your own Google account.</li><li>Review the permissions shown on Google's consent screen.</li><li>Manage sharing links and approval requests carefully.</li></ul></article>
+      <article class="panel"><h2>Transparency and policies</h2><p>Read how the service handles information and the terms that apply when using Doc Vault.</p><div class="links"><a href="/privacy-policy/">Read the Privacy Policy →</a><a href="/terms-of-service/">Read the Terms of Service →</a><a href="https://github.com/shamilmhd/shamilmhd.github.io">Project and developer information →</a></div></article>
+    </section>
+  </main>
+  <footer><span>© 2026 Doc Vault</span><span><a href="/privacy-policy/">Privacy Policy</a><a href="/terms-of-service/">Terms of Service</a><a href="https://github.com/shamilmhd/shamilmhd.github.io">GitHub</a></span></footer>
+</body>
+</html>
