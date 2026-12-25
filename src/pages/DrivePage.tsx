@@ -480,13 +480,29 @@ useEffect(()=>{
 
    if(modifier&&key==='a'){event.preventDefault();toggleSelectAll();return}
    if(modifier&&event.altKey&&key==='n'){event.preventDefault();handleCreateFolder();return}
-   if(event.key==='Delete'&&selectedIds.length){event.preventDefault();confirmBulkTrash();return}
+   const focusedItem=target?.closest<HTMLElement>('[data-drive-file-id]')
+   const focusedFile=focusedItem?displayFiles.find(file=>file.id===focusedItem.dataset.driveFileId):undefined
+   if(event.key==='Delete'){
+    const targets=selected.length?selected:(focusedFile?[focusedFile]:[])
+    if(targets.length){
+     event.preventDefault()
+     setSelectedIds(targets.map(file=>file.id))
+     setActionDialog({kind:'confirm',title:'Move to trash?',description:`${targets.length} selected item(s) will be moved to your Google Drive trash.`,confirmLabel:'Move to trash',onConfirm:async()=>{setBulkBusy(true);setError('');setNotice('');try{for(const file of targets)await performDriveAction('trash',file.id);setSelectedIds([]);setNotice(`${targets.length} item${targets.length===1?'':'s'} moved to Google Drive trash.`);await loadFiles(undefined,true)}catch(e){setError(readableError(e))}finally{setBulkBusy(false)}}})
+     return
+    }
+   }
    if(event.key==='F2'&&single){event.preventDefault();void runAction(single,'rename');return}
    if(modifier&&event.altKey&&(key==='p'||key==='f')&&selected.length){
     event.preventDefault();const kind=key==='p'?'pinned':'favorites'
     if(single)toggleLabel(kind,single);else bulkSetLabel(kind);return
    }
-   if(event.key==='Enter'&&single){event.preventDefault();void runAction(single,'open');return}
+   if(event.key==='Enter'&&(single||focusedFile)){
+    const file=single||focusedFile!
+    event.preventDefault()
+    if(file.mimeType===FOLDER_MIME){setFolderPath(current=>[...current,{id:file.id,name:file.name}]);setQuery('');setSelectedIds([]);if(getProtectedFolderIds().includes(file.id))setVaultSessionUnlocked(false)}
+    else void runAction(file,'preview')
+    return
+   }
    if(event.key==='Backspace'){
     if(folderPath.length){event.preventDefault();const next=folderPath.slice(0,-1);setFolderPath(next);if(!next.some(part=>getProtectedFolderIds().includes(part.id)))setVaultSessionUnlocked(false);setQuery('')}
     return
@@ -494,7 +510,12 @@ useEffect(()=>{
    if(modifier&&key==='f'){event.preventDefault();searchInputRef.current?.focus();searchInputRef.current?.select();return}
    if(modifier&&key==='r'){event.preventDefault();void loadFiles(undefined,true);return}
    if(modifier&&key==='d'&&single){event.preventDefault();void runAction(single,'download');return}
-   if(event.key===' '&&single){event.preventDefault();void runAction(single,'preview');return}
+   if(event.key===' '&&(focusedFile||single)){
+    event.preventDefault()
+    const file=focusedFile||single!
+    toggleSelected(file.id)
+    return
+   }
    if(event.altKey&&event.key==='Enter'&&single){event.preventDefault();void runAction(single,'details');return}
    if(modifier&&event.shiftKey&&key==='m'&&selected.length){event.preventDefault();openMovePicker(selected);return}
    if(modifier&&event.shiftKey&&key==='s'&&single){event.preventDefault();void runAction(single,'share');return}
