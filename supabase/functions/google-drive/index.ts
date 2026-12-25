@@ -1143,11 +1143,38 @@ async function importMobiTemplate(
 
   const sourceResponse = await fetch(source.toString(), { redirect: 'error', headers: { Accept: 'application/octet-stream' } })
   if (!sourceResponse.ok) throw new DriveError('google_error', `MobiTemplates returned HTTP ${sourceResponse.status}. Check the download link and try again.`, 502)
+  const maxImportBytes = 25 * 1024 * 1024
   const contentLength = Number(sourceResponse.headers.get('content-length') ?? 0)
-  if (contentLength > 25 * 1024 * 1024) throw new DriveError('file_too_large', 'The template is larger than the 25 MB import limit.')
-  const bytes = new Uint8Array(await sourceResponse.arrayBuffer())
-  if (!bytes.byteLength) throw new DriveError('invalid_file', 'MobiTemplates returned an empty file.')
-  if (bytes.byteLength > 25 * 1024 * 1024) throw new DriveError('file_too_large', 'The template is larger than the 25 MB import limit.')
+  if (contentLength > maxImportBytes) {
+    await sourceResponse.body?.cancel()
+    throw new DriveError('file_too_large', 'The template is larger than the 25 MB import limit.')
+  }
+  // Enforce the limit while streaming: Content-Length may be absent or inaccurate.
+  const reader = sourceResponse.body?.getReader()
+  if (!reader) throw new DriveError('invalid_file', 'MobiTemplates returned an empty file.')
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      totalBytes += value.byteLength
+      if (totalBytes > maxImportBytes) {
+        await reader.cancel()
+        throw new DriveError('file_too_large', 'The template is larger than the 25 MB import limit.')
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  if (!totalBytes) throw new DriveError('invalid_file', 'MobiTemplates returned an empty file.')
+  const bytes = new Uint8Array(totalBytes)
+  let byteOffset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, byteOffset)
+    byteOffset += chunk.byteLength
+  }
   const disposition = sourceResponse.headers.get('content-disposition') ?? ''
   const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
   const quoted = disposition.match(/filename="([^"]+)"/i)?.[1]
