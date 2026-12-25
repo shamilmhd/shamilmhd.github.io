@@ -98,6 +98,12 @@ export default function DocVaultAIPage() {
     return () => { historyRequestRef.current += 1 }
   }, [])
 
+  function saveReportHistoryInOrder(entry: Pick<ReportHistoryEntry, 'id' | 'title' | 'template' | 'content' | 'isDraft'>) {
+    const saveTask = reportSaveQueueRef.current.then(() => saveReportHistory(entry))
+    reportSaveQueueRef.current = saveTask.then(() => undefined, () => undefined)
+    return saveTask
+  }
+
   async function persistCurrentReport(content = reportContent, title = reportTitle, isDraft = true) {
     if (!content.trim()) return
     const id = activeReportId || crypto.randomUUID()
@@ -109,10 +115,8 @@ export default function DocVaultAIPage() {
       content,
       isDraft,
     }
-    const saveTask = reportSaveQueueRef.current.then(() => saveReportHistory(entry))
-    reportSaveQueueRef.current = saveTask.then(() => undefined, () => undefined)
     try {
-      const saved = await saveTask
+      const saved = await saveReportHistoryInOrder(entry)
       setReportHistory(current => [saved, ...current.filter(item => item.id !== saved.id)].slice(0, 100))
       setReportStatus(isDraft ? 'Draft saved to Supabase.' : 'Report saved to Supabase history.')
       setReportError('')
@@ -136,7 +140,7 @@ export default function DocVaultAIPage() {
     if (nextTitle === null || !nextTitle.trim()) return
     setHistoryBusyId(entry.id)
     try {
-      const saved = await saveReportHistory({ ...entry, title: nextTitle.trim() })
+      const saved = await saveReportHistoryInOrder({ ...entry, title: nextTitle.trim() })
       setReportHistory(current => [saved, ...current.filter(item => item.id !== saved.id)])
       if (activeReportId === entry.id) setReportTitle(saved.title)
     } catch (caught) {
@@ -148,7 +152,7 @@ export default function DocVaultAIPage() {
     const duplicate = { ...entry, id: crypto.randomUUID(), title: `${entry.title} (Copy)`, isDraft: true }
     setHistoryBusyId(entry.id)
     try {
-      const saved = await saveReportHistory(duplicate)
+      const saved = await saveReportHistoryInOrder(duplicate)
       setReportHistory(current => [saved, ...current.filter(item => item.id !== saved.id)])
       openHistoricalReport(saved)
     } catch (caught) {
@@ -259,7 +263,7 @@ export default function DocVaultAIPage() {
       setReportContent(result.answer)
       const historyId = activeReportId || crypto.randomUUID()
       setActiveReportId(historyId)
-      const saved = await saveReportHistory({ id: historyId, title: reportTitle.trim() || 'Untitled Report', template, content: result.answer, isDraft: true })
+      const saved = await saveReportHistoryInOrder({ id: historyId, title: reportTitle.trim() || 'Untitled Report', template, content: result.answer, isDraft: true })
       setReportHistory(current => [saved, ...current.filter(item => item.id !== saved.id)].slice(0, 100))
       setReportStatus(`Generated locally with ${result.model}. Draft saved to Supabase; review before exporting.`)
     } catch (caught) {
