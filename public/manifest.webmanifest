@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Doc Vault",
+  "short_name": "Doc Vault",
+  "description": "Secure, organize and collaborate on your documents.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07152f",
+  "theme_color": "#07152f",
+  "categories": ["productivity", "business"],
+  "icons": [
+    {
+      "src": "/icons/doc-vault-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
