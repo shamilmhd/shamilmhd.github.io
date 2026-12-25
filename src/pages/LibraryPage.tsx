@@ -186,7 +186,19 @@ export default function LibraryPage({page,userEmail,onReconnect}:{page:PageKey;u
  const mode:DriveListMode=page==='shared'?'shared':page==='trash'?'trash':'recent'
  const load=useCallback(async()=>{const requestId=++loadRequestRef.current;setLoading(true);setError('');setMessage('');try{let token:string|undefined;const all:DriveFile[]=[];const seen=new Set<string>();do{const result=await listDriveFiles(token,undefined,query.trim()||undefined,true,mode);if(requestId!==loadRequestRef.current)return;for(const f of result.files){if(f.id&&!seen.has(f.id)){seen.add(f.id);all.push(f)}}token=result.nextPageToken}while(token);if(requestId!==loadRequestRef.current)return;all.sort((a,b)=>sortBy==='name'?a.name.localeCompare(b.name):new Date(b.modifiedTime||0).getTime()-new Date(a.modifiedTime||0).getTime());setFiles(all)}catch(e){if(requestId!==loadRequestRef.current)return;const m=e instanceof Error?e.message:'Could not load this section.';setError(m)}finally{if(requestId===loadRequestRef.current)setLoading(false)}},[mode,query,sortBy])
  useEffect(()=>{if(page!=='settings')void load()},[load,page])
- useEffect(()=>{setFavorites(readIds(userEmail,'favorites'));setPinned(readIds(userEmail,'pinned'));setHidden(readIds(userEmail,'hidden'))},[userEmail])
+ useEffect(()=>{
+  setFavorites(readIds(userEmail,'favorites'))
+  setPinned(readIds(userEmail,'pinned'))
+  setHidden(readIds(userEmail,'hidden'))
+  setView((localStorage.getItem(keyFor(userEmail,'view'))||'grid') as 'grid'|'list')
+  setSortBy(localStorage.getItem(keyFor(userEmail,'sort'))||'modified')
+  setUploadNotice(localStorage.getItem(keyFor(userEmail,'upload-notice'))!=='false')
+  setFailureNotice(localStorage.getItem(keyFor(userEmail,'failure-notice'))!=='false')
+  setDuplicateWarning(localStorage.getItem(keyFor(userEmail,'duplicate-warning'))!=='false')
+  setAutoLock(localStorage.getItem(keyFor(userEmail,'auto-lock'))||'5')
+  const savedVolume=Number(localStorage.getItem(keyFor(userEmail,'sound-volume'))??'55')
+  setSoundVolume(Number.isFinite(savedVolume)?Math.min(100,Math.max(0,savedVolume)):55)
+ },[userEmail])
  useEffect(()=>{setSelected([])},[page,query,files])
  const ids=page==='favorites'?favorites:page==='pinned'?pinned:page==='hidden'?hidden:[]
  const visible=useMemo(()=>{let list=page==='favorites'||page==='pinned'||page==='hidden'?files.filter(f=>ids.includes(f.id)):files;if(page==='recent')list=list.filter(f=>!hidden.includes(f.id));list=list.filter(f=>f.name.toLowerCase().includes(query.toLowerCase()));if(page==='favorites'||page==='pinned'){list=[...list].sort((a,b)=>ids.indexOf(b.id)-ids.indexOf(a.id))}if(page==='shared'){if(sharedTypeFilter!=='all')list=list.filter(f=>sharedTypeFilter==='folders'?f.mimeType===folderMime:sharedTypeFilter==='images'?f.mimeType.startsWith('image/'):sharedTypeFilter==='videos'?f.mimeType.startsWith('video/'):sharedTypeFilter==='pdfs'?f.mimeType==='application/pdf':f.mimeType!==folderMime);if(sharedRoleFilter!=='all')list=list.filter(f=>(f.permissions||[]).some(p=>p.role===sharedRoleFilter));list=[...list].sort((a,b)=>sharedSort==='name'?a.name.localeCompare(b.name):sharedSort==='size'?Number(b.size||0)-Number(a.size||0):sharedSort==='modified'?new Date(b.modifiedTime||0).getTime()-new Date(a.modifiedTime||0).getTime():Date.parse(String(b.sharedWithMeTime||b.modifiedTime||''))-Date.parse(String(a.sharedWithMeTime||a.modifiedTime||'')))}return list},[files,page,ids,query,hidden,sharedTypeFilter,sharedRoleFilter,sharedSort])
