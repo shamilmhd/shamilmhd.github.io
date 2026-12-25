@@ -77,7 +77,7 @@ export default function NotificationCenter({ userId }: { userId: string }) {
   }
 
   return <div style={{ position: 'relative' }}>
-    <button type="button" aria-label={`Notifications, ${unread} unread`} onClick={() => { setOpen(value => !value); if (!open) void load() }} style={{ position: 'relative', display: 'grid', placeItems: 'center', width: 38, height: 38, border: '1px solid var(--border-color, rgba(148,163,184,.25))', borderRadius: 11, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>
+    <button type="button" aria-label={`Notifications, ${unread} unread`} data-docvault-notification-bell="true" title="Notifications" onClick={() => { setOpen(value => !value); if (!open) void load() }} style={{ position: 'relative', display: 'grid', placeItems: 'center', width: 40, height: 40, minWidth: 40, height: 40, border: '1px solid rgba(148,163,184,.4)', borderRadius: 11, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>
       <Bell size={18}/>
       {unread > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', display: 'grid', placeItems: 'center', borderRadius: 99, background: '#ef4444', color: '#fff', fontSize: 10, fontWeight: 700 }}>{unread > 99 ? '99+' : unread}</span>}
     </button>
