@@ -1,0 +1,20 @@
+DOC VAULT — FUNCTIONAL FIXES (24 DEC 2026)
+
+This update changes application logic and component markup only. Existing style files are intentionally unchanged.
+
+Changes:
+- Activity History reads the signed-in user's drive_activity rows directly through Supabase with the existing RLS policy, rather than routing a read-only query through the Google Drive Edge Function. Errors now identify missing table / permission issues.
+- Added migration 008_activity_history_repair.sql. It is idempotent and does not delete or rewrite existing activity records.
+- Move to folder now uses a Google Drive folder picker with My Drive breadcrumbs; it no longer asks users to paste a folder ID. Bulk move uses the same picker.
+- File Information uses explicit component-level layout styles and avoids the duplicate, unstyled title row.
+- Manage Tags checkbox sizing is explicitly overridden at component level to avoid the shared modal input rule making checkboxes appear as large blank squares.
+- Activity History refresh header and close control use explicit component-level layout styles.
+
+Deployment:
+1. Back up the current project.
+2. Extract/merge this project over the current project; keep your existing .env.local. This package intentionally excludes .env.local, node_modules, dist, and Supabase local temporary metadata.
+3. From the project folder run: npx supabase db push --linked
+   Migration 008 is the only new migration in this update. It creates the Activity History table only if missing and reapplies its read policy safely.
+4. Run: npm run dev
+
+No CSS file was edited. Duplicate Finder's existing deployed function implementation is retained.

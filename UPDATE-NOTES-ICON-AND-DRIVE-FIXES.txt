@@ -1,0 +1,32 @@
+DOC VAULT – CORRECTIVE UPDATE
+
+Changes applied to the supplied doc-vault-professional-fixes.zip baseline:
+
+1. File icon rendering
+   - Corrected ZIP and TypeScript extension matching (the previous regexes were over-escaped).
+   - Corrected the TypeScript asset path to /file-typescript.svg, matching the asset actually present in public/.
+   - Branded image, PDF, Word, Excel, PowerPoint, ZIP and TypeScript icons now take precedence over Google Drive thumbnailLink previews.
+   - Video thumbnails remain enabled.
+
+2. File information
+   - Added stronger, scoped layout rules for the metadata grid, labels, values and action buttons to prevent inherited styles from collapsing the alignment.
+
+3. Tags & labels
+   - Kept the existing real tag assignment/create/edit/delete workflow and clarified the modal title and explanatory copy (Organize with tags / colour-coded categories).
+
+4. Sharing
+   - Added scoped dialog layout rules for recipient email, access level and helper text.
+   - Fixed email validation regex so valid email addresses containing ordinary characters are accepted and whitespace is rejected.
+
+5. Favorites and Pinned
+   - The sidebar already contains neither Favorites nor Pinned entries in this baseline.
+   - Changed sort priority so pinned items appear first, favorites next, then other items, before folder/date ordering.
+
+6. Move to folder
+   - Kept the visual folder picker (searchable folder list, select destination, confirm move).
+   - Added backend handling for the My Drive root destination so selecting root removes the existing parent without trying to add a folder literally named "root".
+
+Build verification:
+- npm ci was attempted but did not finish within the available execution window.
+- Therefore a production build has NOT been verified in this environment.
+- Run npm install, then npm run build in your local project before deploying.

@@ -1,0 +1,10 @@
+Doc Vault modal and tag-management update
+
+- Split file tag assignment into a focused “Manage tags” dialog.
+- Added a separate “Manage labels” dialog for creating, editing, recolouring and deleting reusable labels.
+- Kept the existing file_tags and file_tag_assignments service/database model; no schema changes.
+- Applied content-sized header and footer with independently scrollable modal bodies to the tag and Drive action dialogs.
+- Removed the duplicate file name from the File Information modal header; the file name remains in the information summary.
+- No CSS files were changed.
+
+Validation: source archive integrity checked after packaging. A full TypeScript/Vite build was not run because node_modules are not present in the supplied project archive.

@@ -1,0 +1,18 @@
+MY FILES GRID UPDATE
+
+This update changes the My Files Grid View to a compact, borderless cloud-drive layout.
+
+Changes:
+- Compact responsive grid with consistent spacing.
+- Transparent file/folder preview area; no large preview panels or card borders.
+- Smaller consistent file icons; image/video thumbnails remain available.
+- File names centred with a compact metadata line.
+- File type label removed from the icon preview to reduce clutter.
+- More-options and selection controls appear on hover/focus; remain visible on touch layouts.
+- Existing file actions, folder navigation, selection, tags, and list view are preserved.
+
+Files changed:
+- src/pages/DrivePage.tsx
+- src/styles.css
+
+Install by replacing the matching files, or use this complete project archive.

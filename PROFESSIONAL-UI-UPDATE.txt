@@ -1,0 +1,26 @@
+DOC VAULT – PROFESSIONAL DIALOGS + SETTINGS POLISH
+
+Based on the latest uploaded project archive.
+
+Changes:
+- Replaced the native browser JSON alert for File information with a Doc Vault modal.
+- File information is presented as readable label/value rows instead of raw JSON.
+- Replaced browser prompts for creating folders, renaming, moving and sharing with branded in-app dialogs.
+- Replaced the browser confirmation for moving a file to Trash with an in-app confirmation dialog.
+- Added responsive styling, keyboard Enter support for prompt dialogs, close/cancel controls and backdrop dismissal.
+- Preserved the existing Settings page, its account/Drive, appearance, Hidden Vault PIN and local organization preferences sections.
+- Preserved the current sidebar order and existing Drive/upload/preview code.
+
+INSTALL:
+1. Stop the dev server (Ctrl+C).
+2. Back up your current project.
+3. Extract this ZIP.
+4. Copy the contents of the included doc-vault folder into your project, replacing matching files.
+5. Keep your existing .env.local file; it is not included in this ZIP.
+6. Run npm.cmd run dev.
+
+No Supabase migration or Edge Function deployment is required.
+
+VALIDATION:
+- TypeScript project check (`tsc -b`) completed successfully.
+- A full Vite production build could not be completed in this environment because the uploaded node_modules archive does not contain Rollup's Linux optional native package. This is an environment/dependency packaging limitation; run npm.cmd install on Windows if your local build reports dependency errors.

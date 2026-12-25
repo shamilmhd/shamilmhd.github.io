@@ -1,0 +1,12 @@
+Doc Vault – Smart Organizer Compact Cards
+
+Replace only:
+  src/pages/SmartOrganizerPage.tsx
+
+What changed:
+- Category cards show only the first 5 files by default.
+- Each card has a Show all / Show less control.
+- Expanded file lists are internally scrollable and capped in height, so one large category cannot make the whole page excessively long.
+- Existing scan, search, selection, folder suggestions, and move actions are unchanged.
+
+No App.tsx, googleDrive.ts, Supabase Edge Function, or SQL changes are required.

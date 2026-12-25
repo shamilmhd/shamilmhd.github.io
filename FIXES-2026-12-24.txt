@@ -1,0 +1,23 @@
+DOC VAULT FUNCTIONAL FIXES
+
+This update intentionally does not modify any CSS/style files. In particular, src/styles.css, src/index.css, and src/files-page.css are preserved byte-for-byte from the supplied thumbnail-preview-fix project.
+
+Changes:
+- Individual file downloads now use the authenticated Google Drive Edge Function rather than a public drive.google.com/uc URL that can return Google's 404 page.
+- Folder download actions open that folder in Google Drive. Folder export as ZIP is not implemented in this update.
+- Bulk downloads use the authenticated download path for files and open folders in Drive.
+- Duplicate Finder now has a duplicate_scan backend action. It reads non-trashed files, returns MD5/size/name metadata, and caps scans at 10,000 files. It does not delete anything.
+- Added supabase/migrations/007_activity_history.sql. Apply this migration to the linked Supabase project to create the activity table used by Activity History.
+- Activity History refresh button has a clearer label and explicit refresh styling.
+- File information rows and action controls now have inline layout styling to avoid the unformatted appearance in the supplied screenshot.
+- Tag dialog wording now explains that checking a label assigns it and unchecking removes it.
+
+DEPLOYMENT REQUIRED
+1. Deploy the updated Supabase Edge Function:
+   supabase functions deploy google-drive
+2. Apply the database migration:
+   supabase db push
+   Or run supabase/migrations/007_activity_history.sql in Supabase Dashboard > SQL Editor.
+3. Restart the Vite development server and hard-refresh the browser.
+
+No existing CSS file was edited. Build validation could not be completed in this environment because node_modules are not installed. Review and test in the user's configured Supabase project before relying on the changes.

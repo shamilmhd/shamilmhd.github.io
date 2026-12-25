@@ -1,0 +1,194 @@
+.workspace .files-select{height:40px;padding:0 10px;border:1px solid var(--figma-border,#e2e8f0);border-radius:10px;background:var(--figma-card,#fff);color:inherit;font-size:13px}
+.workspace .drive-toolbar{flex-wrap:wrap}
+.workspace .files-table{width:100%;table-layout:fixed}
+.workspace .files-table .col-check{width:44px}
+.workspace .files-table th.col-name{width:36%}
+.workspace .files-table th.col-size{width:90px}
+.workspace .files-table th.col-actions{width:56px}
+.workspace .files-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace .files-table td.drive-row-menu-cell{overflow:visible}
+.workspace .files-table th,.workspace .files-table td{text-align:left}
+.workspace .files-table.compact td{padding-top:4px;padding-bottom:4px}
+.workspace .files-table.compact .list-file-name-text small{display:none}
+.workspace .files-table .list-file-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.workspace .files-table .list-file-name-text small{display:block;font-size:11px;opacity:.65;font-weight:400}
+.workspace .files-sort{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.workspace .files-sort:focus-visible{outline:2px solid var(--dv-accent);outline-offset:3px}
+.workspace .drive-grid .drive-preview{aspect-ratio:4/3;height:auto!important}
+.workspace .drive-grid .drive-preview img{width:100%;height:100%;object-fit:cover}
+@media(max-width:1000px){.workspace .files-table .col-location,.workspace .files-table .col-owner{display:none}}
+@media(max-width:640px){.workspace .files-table .col-modified,.workspace .files-table .col-size{display:none}.workspace .files-table th.col-name{width:auto}}
+
+/* Professional Google Drive-style file information dialog */
+.dv-file-info-pro{padding:0 24px 22px;background:#fff;color:#172033;overflow:auto}
+.dv-file-info-hero{display:flex;align-items:center;gap:16px;padding:18px 0 22px;border-bottom:1px solid #edf0f4}
+.dv-file-info-preview{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border:1px solid #edf0f5;border-radius:16px;background:linear-gradient(145deg,#f8faff,#f2f5fa)}
+.dv-file-info-heading{min-width:0;flex:1}
+.dv-file-info-eyebrow{font-size:10px;letter-spacing:.12em;font-weight:750;color:#8a91a3;margin-bottom:6px}
+.dv-file-info-heading h3{margin:0;color:#172033;font-size:18px;line-height:1.35;font-weight:700;overflow-wrap:anywhere}
+.dv-file-info-subtitle{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:7px;color:#778195;font-size:12px}
+.dv-file-info-shared{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;background:#edf8f2;color:#198754;font-size:10px;font-weight:650}
+.dv-file-info-section{padding-top:20px}
+.dv-file-info-section-title{margin:0 0 10px;color:#647084;font-size:11px;font-weight:750;letter-spacing:.055em;text-transform:uppercase}
+.dv-file-info-metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 24px;border-top:1px solid #edf0f4}
+.dv-file-info-meta-row{min-width:0;display:flex;flex-direction:column;gap:5px;padding:12px 0;border-bottom:1px solid #edf0f4}
+.dv-file-info-meta-row span,.dv-file-info-id-row>span{color:#8992a3;font-size:11px;font-weight:550}
+.dv-file-info-meta-row strong{color:#263247;font-size:12px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.dv-file-info-description p{margin:0;padding:12px 14px;border:1px solid #edf0f4;border-radius:10px;background:#fafbfd;color:#526074;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.dv-file-info-identifiers{display:grid;gap:9px}
+.dv-file-info-id-row{display:grid;grid-template-columns:68px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid #edf0f4;border-radius:10px;background:#fbfcfe}
+.dv-file-info-id-row code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#586477;font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.dv-file-info-id-row button,.dv-file-info-copy-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #e1e6ee;border-radius:8px;padding:7px 9px;background:#fff;color:#4b586c;font-size:11px;font-weight:650;cursor:pointer}
+.dv-file-info-id-row button:hover,.dv-file-info-copy-link:hover{background:#f5f7fa;border-color:#cfd7e3}
+.dv-file-info-bottom-actions{display:flex;justify-content:flex-end;gap:9px;padding-top:20px;margin-top:18px;border-top:1px solid #edf0f4}
+.dv-file-info-open{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border:1px solid #15966b;border-radius:9px;background:#15966b;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.dv-file-info-open:hover{background:#117f5b}
+@media(max-width:600px){.dv-file-info-pro{padding:0 16px 18px}.dv-file-info-hero{align-items:flex-start;gap:12px}.dv-file-info-preview{width:58px;height:58px;flex-basis:58px}.dv-file-info-metadata{grid-template-columns:1fr;gap:0}.dv-file-info-id-row{grid-template-columns:1fr auto}.dv-file-info-id-row>span{grid-column:1/-1}.dv-file-info-bottom-actions{justify-content:stretch}.dv-file-info-bottom-actions button{flex:1}}
+
+/* Compact, unboxed cloud-drive grid refinement */
+.workspace .workspace-main .drive-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important;
+  gap: 22px 18px !important;
+  align-items: start;
+}
+.workspace .workspace-main .drive-grid > .drive-grid-card {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  overflow: visible !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+}
+.workspace .workspace-main .drive-grid > .drive-grid-card:hover {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.workspace .workspace-main .drive-grid .drive-preview {
+  position: relative;
+  width: 100%;
+  height: 82px !important;
+  min-height: 82px !important;
+  aspect-ratio: auto !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.workspace .workspace-main .drive-grid .drive-preview.folder,
+.workspace .workspace-main .drive-grid .drive-preview.image,
+.workspace .workspace-main .drive-grid .drive-preview.video,
+.workspace .workspace-main .drive-grid .drive-preview.audio {
+  background: transparent !important;
+}
+.workspace .workspace-main .drive-grid .drive-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 7px;
+}
+.workspace .workspace-main .drive-grid .preview-file-icon {
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  gap: 5px !important;
+  background: transparent !important;
+  filter: none !important;
+}
+.workspace .workspace-main .drive-grid .preview-file-icon svg {
+  width: 44px;
+  height: 44px;
+  filter: none !important;
+}
+.workspace .workspace-main .drive-grid .preview-file-icon small {
+  margin: 0;
+  font-size: 8px !important;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  color: #8992a3;
+}
+.workspace .workspace-main .drive-grid .drive-grid-info {
+  min-height: 0 !important;
+  margin: 7px 0 0 !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.workspace .workspace-main .drive-grid .drive-grid-info strong {
+  min-width: 0;
+  color: var(--figma-ink, #273247) !important;
+  font-size: 12px !important;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.workspace .workspace-main .drive-grid .drive-grid-meta,
+.workspace .workspace-main .drive-grid .drive-grid-card > small {
+  display: block;
+  margin: 3px 0 0 !important;
+  padding: 0 2px !important;
+  color: var(--figma-muted, #8791a3) !important;
+  font-size: 10px !important;
+  line-height: 1.4;
+}
+.workspace .workspace-main .drive-grid .grid-card-menu {
+  top: 1px !important;
+  right: 1px !important;
+  width: 27px !important;
+  height: 27px !important;
+  border: 1px solid #e7eaf0 !important;
+  border-radius: 8px !important;
+  background: rgba(255,255,255,.94) !important;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.workspace .workspace-main .drive-grid .grid-card-select {
+  top: 1px !important;
+  left: 1px !important;
+  width: 25px !important;
+  height: 25px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.workspace .workspace-main .drive-grid .drive-grid-card:hover .grid-card-menu,
+.workspace .workspace-main .drive-grid .drive-grid-card:hover .grid-card-select,
+.workspace .workspace-main .drive-grid .drive-grid-card:focus-within .grid-card-menu,
+.workspace .workspace-main .drive-grid .drive-grid-card:focus-within .grid-card-select,
+.workspace .workspace-main .drive-grid .drive-grid-card:has(input:checked) .grid-card-menu,
+.workspace .workspace-main .drive-grid .drive-grid-card:has(input:checked) .grid-card-select {
+  opacity: 1;
+}
+/* Selection outline is drawn once on .drive-grid-card in DrivePage.tsx. */
+@media (hover: none) {
+  .workspace .workspace-main .drive-grid .grid-card-menu,
+  .workspace .workspace-main .drive-grid .grid-card-select { opacity: 1; }
+}
+@media (max-width: 700px) {
+  .workspace .workspace-main .drive-grid {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important;
+    gap: 18px 12px !important;
+  }
+  .workspace .workspace-main .drive-grid .drive-preview {
+    height: 72px !important;
+    min-height: 72px !important;
+  }
+}
+
+/* Keep thumbnail fallback icons hidden until the thumbnail actually fails. */
+.workspace .workspace-main .drive-grid .drive-preview [hidden] { display: none !important; }

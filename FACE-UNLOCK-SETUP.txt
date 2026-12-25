@@ -1,0 +1,26 @@
+DOC VAULT — WEBCAM FACE UNLOCK (PREVIEW)
+
+WHAT THIS UPDATE ADDS
+- Settings > Privacy & Security: register, re-register, or remove a webcam face profile.
+- Hidden Vault: an Unlock with face button, while keeping the existing PIN as fallback.
+- Face descriptor is encrypted with AES-GCM using a non-exportable Web Crypto key stored in this browser's IndexedDB. The encrypted descriptor is kept in localStorage.
+- Camera frames are processed in the browser. No face photo or descriptor is sent to Supabase or Google Drive by this feature.
+
+IMPORTANT LIMITATIONS
+- This is convenience-grade face matching, not Windows Hello and not high-assurance authentication.
+- This preview does NOT implement robust liveness detection. A photo/video spoof may be possible. Do not rely on it to protect highly sensitive files; keep a strong PIN and secure your Google account.
+- The face profile is browser/device-specific. Register separately on each browser/device. Clearing site data or changing browser profiles may remove the key and make the saved template unusable; use PIN and re-register.
+- Face recognition library and model files are loaded from jsDelivr and GitHub when used, so an internet connection is required for first use. No camera access occurs until you choose Register face or Unlock with face.
+- Camera access requires localhost or HTTPS and browser permission.
+- The browser/device must support getUserMedia, IndexedDB, and Web Crypto.
+
+INSTALL
+1. Back up your current project.
+2. Extract this ZIP.
+3. Merge/replace the included project files into your existing project. Keep your own .env.local unchanged.
+4. In the project folder run: npm.cmd install
+5. Run: npm.cmd run dev
+6. Open Settings > Privacy & Security > Register face. Allow camera access and look at the camera in good lighting.
+7. Open Hidden Vault and choose Unlock with face. PIN remains available as fallback.
+
+No Supabase migration or Edge Function deployment is required.

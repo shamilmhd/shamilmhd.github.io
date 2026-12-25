@@ -1,0 +1,22 @@
+DOC VAULT — ALL SIDEBAR FEATURES UPDATE
+
+Included: Recent, Favorites, Pinned, Shared with me, Trash, Hidden Vault and Settings.
+
+INSTALL
+1. Stop Vite (Ctrl+C).
+2. Back up your current project folder.
+3. Extract this ZIP and copy the included doc-vault folder contents into your project, allowing files to be replaced.
+4. Keep your existing .env.local file (it is intentionally not included).
+5. Deploy the updated Edge Function from the project root:
+   npx.cmd supabase functions deploy google-drive
+6. Start the app:
+   npm.cmd run dev
+7. Reconnect Google Drive when prompted so the expanded Drive permission can be approved.
+
+NOTES
+- Recent, Shared with me and Trash are queried from Google Drive.
+- Trash supports restore and permanent delete. Permanent delete cannot be undone.
+- Favorites, Pinned and Hidden Vault labels are stored in browser localStorage, scoped to the signed-in email/browser. They do not move or alter original Drive files. They will not automatically follow the account to another browser/device.
+- Settings currently provides default Grid/List preference, reconnect and clearing local organization labels.
+- Shared-with-me visibility depends on the Google account's actual Drive sharing permissions.
+- This update preserves the existing upload, image preview, and My Files implementation from the uploaded project.

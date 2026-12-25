@@ -1,0 +1,17 @@
+DOC VAULT — STAGE 2 VISUAL FILE PREVIEWS
+
+This update enhances the My Files grid cards with page-like previews for files that do not have a Google Drive thumbnail, while continuing to use real Google Drive thumbnailLink images whenever available.
+
+INSTALL
+1. Back up your current project folder.
+2. Extract this ZIP.
+3. Copy the included src/pages/DrivePage.tsx over your project's src/pages/DrivePage.tsx.
+4. Copy the included src/styles.css over your project's src/styles.css.
+5. Keep your .env.local, Supabase settings, Edge Functions, and all other files unchanged.
+6. Restart Vite: Ctrl+C, then npm.cmd run dev.
+
+NOTES
+- This update does not modify Google Drive storage, upload, delete, sharing, authentication, or database logic.
+- Existing thumbnailLink previews remain enabled. If a thumbnail is unavailable or blocked, a polished file-type preview is shown instead.
+- Grid and list view remain available.
+- TypeScript check for the modified DrivePage and its direct service dependency passed using the project's TypeScript compiler. A full production build was not run.

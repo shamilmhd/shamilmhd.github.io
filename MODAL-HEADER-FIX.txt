@@ -1,0 +1,21 @@
+DOC VAULT — SHARED MODAL HEADER FIX
+
+This update fixes wrapped dialog descriptions overlapping the modal header/divider.
+
+Changed:
+- src/pages/DrivePage.tsx only
+- Added one reusable DriveModalHeader component for the Manage Labels and file-action dialogs.
+- Header height is content-driven; title/description can wrap; close button stays aligned.
+
+Protected:
+- No CSS/style files were modified.
+- No database, Supabase migration, Edge Function, or Google Drive data changes.
+- Existing .env.local is intentionally excluded from this package for credential safety. Keep your local .env.local file.
+
+Install:
+1. Back up your current project.
+2. Extract this ZIP over your project folder (or copy the included src/pages/DrivePage.tsx into the matching location).
+3. Keep your existing .env.local and node_modules.
+4. Run: npm run dev
+
+This is a targeted UI source update; no production build has been claimed as passing.

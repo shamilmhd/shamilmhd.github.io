@@ -1,0 +1,15 @@
+DOC VAULT — SHARED MODAL LAYOUT UPDATE
+
+This update standardises the My Files action dialogs in DrivePage without editing any CSS files.
+
+Included:
+- Shared dialog shells now use a bounded flex-column layout.
+- Header and footer remain visible and do not shrink when content is long.
+- Dialog body content scrolls independently inside the available height.
+- Long filenames/descriptions wrap safely rather than forcing the dialog to collapse.
+- File Information no longer repeats the filename in both the header description and the content summary.
+- The same layout handling applies to Manage Labels and the shared prompt/confirmation dialogs (including Rename, Share and Move prompts).
+
+No CSS files, database migrations, Supabase configuration, or Google Drive data were changed.
+
+Install by extracting over a backup of the current project. Keep the existing .env.local and node_modules. Run: npm run dev

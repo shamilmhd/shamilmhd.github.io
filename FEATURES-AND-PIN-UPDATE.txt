@@ -1,0 +1,32 @@
+DOC VAULT - SIDEBAR + FILE ACTIONS UPDATE
+
+Included:
+- Sidebar navigation for Dashboard, My files, Recent, Favorites, Pinned,
+  Shared with me, Trash, Hidden Vault, and Settings.
+- My files three-dot menu now includes Add/Remove Favorites, Pin/Unpin,
+  and Hide/Unhide in addition to the existing file actions.
+- Favorites, Pinned and Hidden labels are saved in browser localStorage,
+  scoped to the signed-in email address.
+- Hidden Vault prompts to create a 4-8 digit PIN on first use and requires
+  that PIN on later visits. The PIN is stored as a SHA-256 hash in this
+  browser. This is an application access lock only; it does NOT encrypt
+  files or prevent access to the original files in Google Drive.
+- Hidden items are filtered from My files and appear in Hidden Vault after
+  the vault is unlocked. Use Unhide to return them to My files.
+- Recent, Shared with me and Trash use the existing Google Drive listing
+  modes. Trash provides Restore and permanent Delete actions.
+- Settings retains the existing grid/list preference, reconnect and clear
+  local organization labels options.
+
+INSTALL:
+1. Stop Vite (Ctrl+C).
+2. Back up the current project folder.
+3. Extract this ZIP and copy the doc-vault folder contents into your project,
+   replacing matching source files.
+4. Keep your existing .env.local file; it is intentionally not included.
+5. Run: npm.cmd install
+6. Run: npm.cmd run dev
+
+No database migration is included. Favorites/Pinned/Hidden labels and the PIN
+are local to this browser profile. Clearing browser storage removes them.
+The PIN is not a substitute for Google Drive permissions or encryption.
