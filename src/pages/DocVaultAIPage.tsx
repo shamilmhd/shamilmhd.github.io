@@ -243,12 +243,17 @@ export default function DocVaultAIPage() {
         'Generate a complete, professionally structured report in Markdown.',
         `REPORT TITLE: ${reportTitle || 'Untitled Report'}`,
         `REPORT TYPE: ${chosen.label}`,
-        `OUTPUT LANGUAGE: ${reportLanguage === 'ml' ? 'Malayalam. Write the entire report in Malayalam, including headings, summaries, recommendations and source section. Preserve names, dates, figures and technical terms accurately.' : reportLanguage === 'en-ml' ? 'Bilingual English and Malayalam. Present each major section in English followed by its Malayalam equivalent.' : 'English. Write the entire report in English.'}`,
+        `OUTPUT LANGUAGE: ${reportLanguage === 'ml' ? 'MALAYALAM ONLY. The complete report must be written in Malayalam script. Translate all explanatory prose, headings, labels, findings, implications, recommendations, conclusion and source-section descriptions into Malayalam. Do not write the report in English. Keep only proper nouns, official department names, abbreviations, dates and numeric values in their original form when translation would reduce accuracy.' : reportLanguage === 'en-ml' ? 'BILINGUAL ENGLISH + MALAYALAM. For every heading and paragraph, provide the English text followed immediately by its Malayalam translation. Include both languages throughout the entire report.' : 'ENGLISH ONLY. Write the complete report in English.'}`,
         chosen.instruction,
         'Use only facts supported by the supplied source documents. Do not invent dates, statistics, names, quotations, citations, decisions or action owners.',
         'Clearly mark missing information as [Not specified in source documents]. Preserve important figures and units. Include a concise source documents section at the end.',
         'Use clear numbered headings and useful bullet lists. Avoid mentioning that you are an AI.',
         reportInstructions ? `ADDITIONAL INSTRUCTIONS: ${reportInstructions}` : '',
+        reportLanguage === 'ml'
+          ? 'FINAL LANGUAGE CHECK: Before responding, verify that every section is in Malayalam. Rewrite any English explanatory sentence in Malayalam. Do not return an English report.'
+          : reportLanguage === 'en-ml'
+            ? 'FINAL LANGUAGE CHECK: Verify that every major section contains both English and Malayalam.'
+            : 'FINAL LANGUAGE CHECK: Verify that the report is entirely in English.',
       ].filter(Boolean).join('\n\n')
       setReportStatus('Extracting text with the existing OCR workflow and generating with local DeepSeek…')
       const result = await askDocVaultAI({
