@@ -16,6 +16,7 @@ import type { DriveFile } from './services/googleDrive'
 import { applyAppearance, readAppearance } from './theme'
 import NotificationCenter from './components/NotificationCenter'
 import ApprovalsPage from './pages/ApprovalsPage'
+import PWAInstallPrompt from './components/PWAInstallPrompt'
 
 function Auth() {
   const [busy, setBusy] = useState(false)
@@ -265,5 +266,5 @@ export default function App(){
  if(!isSupabaseConfigured||!supabase)return <main className="auth-page"><div className="auth-card"><h1>Supabase setup needed</h1><p>Check the project URL and public key in your deployment environment variables.</p></div></main>
  if(startupError&&!session)return <main className="auth-page"><div className="auth-card"><div className="auth-message" role="alert"><AlertCircle size={16}/>{startupError}</div><button className="auth-submit" onClick={()=>window.location.reload()}>Retry session check</button></div></main>
  const reconnect=async()=>{setReconnectError('');const {error}=await supabase!.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin,scopes:'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.metadata.readonly',queryParams:{access_type:'offline',prompt:'consent'}}});if(error){setReconnectError('Could not start Google sign-in. Check your connection and try again.');throw error}}
- return session?<Vault session={session} onSignOut={()=>void supabase!.auth.signOut()} onReconnect={reconnect} credentialSaving={credentialSaving} credentialError={credentialError} reconnectError={reconnectError} onRetryReconnect={()=>void reconnect().catch(()=>undefined)}/>:<Auth/>
+ return session?<><Vault session={session} onSignOut={()=>void supabase!.auth.signOut()} onReconnect={reconnect} credentialSaving={credentialSaving} credentialError={credentialError} reconnectError={reconnectError} onRetryReconnect={()=>void reconnect().catch(()=>undefined)}/><PWAInstallPrompt/></>:<Auth/>
 }
