@@ -29,6 +29,8 @@ const reportTemplates = [
 ]
 const safeFileName = (value: string) => value.trim().replace(/[^a-z0-9-_]+/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'doc-vault-report'
 
+const hasMalayalamScript = (value: string) => (value.match(/[\u0D00-\u0D7F]/g) || []).length >= 12
+
 const formatSize = (size?: string) => {
   const n = Number(size || 0)
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : n > 0 ? `${Math.round(n / 1024)} KB` : 'Size unavailable'
@@ -268,12 +270,38 @@ export default function DocVaultAIPage() {
           setReportStatus(`Reading ${progress.fileName} · ${progress.current}/${progress.total}`)
         },
       })
-      setReportContent(result.answer)
+      let finalAnswer = result.answer
+      if (reportLanguage !== 'en' && !hasMalayalamScript(finalAnswer)) {
+        setReportStatus('The local model did not produce Malayalam script. Attempting a dedicated Malayalam translation pass…')
+        const translation = await askDocVaultAI({
+          provider: 'ollama',
+          prompt: [
+            'Translate the complete report below into fluent, professional Malayalam.',
+            'OUTPUT SCRIPT: Malayalam script (Unicode U+0D00–U+0D7F) is mandatory for all explanatory prose and headings.',
+            'Do not translate into Chinese, Hindi, Tamil or any other language.',
+            'Preserve every factual detail, name, number, date, unit and section. Do not add or remove facts.',
+            'Return only the translated report in Markdown. Do not explain the translation.',
+            reportLanguage === 'en-ml'
+              ? 'For each section, show the original English heading or paragraph followed immediately by its Malayalam translation.'
+              : 'Return Malayalam only, except proper nouns, official abbreviations and numeric values.',
+            'REPORT TO TRANSLATE:',
+            finalAnswer,
+          ].join('\n\n'),
+          files: [],
+          history: [],
+          ocrLanguage,
+        })
+        if (!hasMalayalamScript(translation.answer)) {
+          throw new Error('DeepSeek could not produce readable Malayalam script, even after a translation retry. Your previous report has not been saved as a new result. Please try a larger multilingual Ollama model.')
+        }
+        finalAnswer = translation.answer
+      }
+      setReportContent(finalAnswer)
       const historyId = activeReportId || crypto.randomUUID()
       setActiveReportId(historyId)
-      const saved = await saveReportHistoryInOrder({ id: historyId, title: reportTitle.trim() || 'Untitled Report', template, content: result.answer, isDraft: true })
+      const saved = await saveReportHistoryInOrder({ id: historyId, title: reportTitle.trim() || 'Untitled Report', template, content: finalAnswer, isDraft: true })
       setReportHistory(current => [saved, ...current.filter(item => item.id !== saved.id)].slice(0, 100))
-      setReportStatus(`Generated locally with ${result.model}. Draft saved to Supabase; review before exporting.`)
+      setReportStatus(`Generated locally with ${result.model}${finalAnswer !== result.answer ? ' and corrected with a Malayalam translation pass' : ''}. Draft saved to Supabase; review before exporting.`)
     } catch (caught) {
       setReportError(caught instanceof Error ? caught.message : 'Could not generate the report.')
       setReportStatus('')
