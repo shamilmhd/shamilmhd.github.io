@@ -31,6 +31,18 @@ const safeFileName = (value: string) => value.trim().replace(/[^a-z0-9-_]+/gi, '
 
 const hasMalayalamScript = (value: string) => (value.match(/[\u0D00-\u0D7F]/g) || []).length >= 12
 
+function reportQualityIssue(value: string, language: 'en' | 'ml' | 'en-ml'): string {
+  const lines = value.split(/\r?\n/).map(line => line.replace(/^\s*[-*#\d.)]+\s*/, '').trim()).filter(line => line.length >= 18)
+  const normalized = lines.map(line => line.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim())
+  const counts = new Map<string, number>()
+  for (const line of normalized) counts.set(line, (counts.get(line) || 0) + 1)
+  if ([...counts.values()].some(count => count >= 3)) return 'The report repeats the same sentence or heading too many times.'
+  if ((value.match(/\[Not specified in source documents\]/gi) || []).length > 3) return 'The report contains too many empty placeholders instead of useful source-based findings.'
+  if (lines.length < 5) return 'The report is too short to be a complete report.'
+  if (language !== 'en' && !hasMalayalamScript(value)) return 'The report is not written in Malayalam script.'
+  return ''
+}
+
 const formatSize = (size?: string) => {
   const n = Number(size || 0)
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : n > 0 ? `${Math.round(n / 1024)} KB` : 'Size unavailable'
@@ -243,9 +255,11 @@ export default function DocVaultAIPage() {
       const documents = await getSelectedDocuments()
       const chosen = reportTemplates.find(item => item.id === template) ?? reportTemplates[0]
       const promptText = [
-        'Generate a complete, professionally structured report in Markdown.',
+        'Generate a complete, accurate, source-grounded report in Markdown. Read and understand every supplied document before writing.',
         `REPORT TITLE: ${reportTitle || 'Untitled Report'}`,
         `REPORT TYPE: ${chosen.label}`,
+        'SOURCE-ADAPTIVE STRUCTURE: First identify what each source document actually is (for example CV/resume, incident record, meeting minutes, research paper, policy or dataset). Tailor the report to that document type and the requested title. Do not force generic sections such as purpose, background or recommendations when the source does not support them. For a CV, summarise the candidate profile, education, experience, skills and evidenced achievements. For an incident report, report the incident facts and response. Never treat a CV as a disaster/incident report.',
+        'GROUNDING RULES: Every substantive paragraph and bullet must contain a specific fact traceable to the source documents. Do not invent a subject, event, person, qualification or conclusion. Do not repeat headings or sentences. If a section has no evidence, omit it instead of filling the report with repeated placeholders. Include source document names only when useful.',
         `OUTPUT LANGUAGE: ${reportLanguage === 'ml' ? 'MALAYALAM ONLY. The complete report must be written in Malayalam script. Translate all explanatory prose, headings, labels, findings, implications, recommendations, conclusion and source-section descriptions into Malayalam. Do not write the report in English. Keep only proper nouns, official department names, abbreviations, dates and numeric values in their original form when translation would reduce accuracy.' : reportLanguage === 'en-ml' ? 'BILINGUAL ENGLISH + MALAYALAM. For every heading and paragraph, provide the English text followed immediately by its Malayalam translation. Include both languages throughout the entire report.' : 'ENGLISH ONLY. Write the complete report in English.'}`,
         chosen.instruction,
         'Use only facts supported by the supplied source documents. Do not invent dates, statistics, names, quotations, citations, decisions or action owners.',
@@ -271,6 +285,28 @@ export default function DocVaultAIPage() {
         },
       })
       let finalAnswer = result.answer
+      let qualityIssue = reportQualityIssue(finalAnswer, reportLanguage)
+      if (qualityIssue) {
+        setReportStatus('Checking source relevance and regenerating the report with stricter grounding instructions…')
+        const retry = await askDocVaultAI({
+          provider: 'ollama',
+          prompt: [
+            'Regenerate the report from the attached source documents. The previous attempt was rejected because: ' + qualityIssue,
+            'Do not translate or paraphrase the rejected attempt. Re-read the source documents and write a new report containing only verifiable information from them.',
+            'Identify the source document type and tailor the report structure to it. Never invent details, repeat lines or fill space with generic headings.',
+            `REPORT TITLE: ${reportTitle || 'Untitled Report'}`,
+            `REPORT TYPE: ${chosen.label}`,
+            reportLanguage === 'ml' ? 'Write all explanatory content in natural Malayalam script.' : reportLanguage === 'en-ml' ? 'Write each section in English followed by its Malayalam translation.' : 'Write in English.',
+            chosen.instruction,
+          ].join('\\n\\n'),
+          files: documents,
+          history: [],
+          ocrLanguage,
+        })
+        finalAnswer = retry.answer
+        qualityIssue = reportQualityIssue(finalAnswer, reportLanguage)
+      }
+      if (qualityIssue) throw new Error(`The report was rejected by the quality check: ${qualityIssue} Please check the selected source documents and try again.`)
       if (reportLanguage !== 'en' && !hasMalayalamScript(finalAnswer)) {
         setReportStatus('The local model did not produce Malayalam script. Attempting a dedicated Malayalam translation pass…')
         const translation = await askDocVaultAI({
