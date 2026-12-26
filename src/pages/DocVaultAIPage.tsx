@@ -1,6 +1,6 @@
 import '../doc-vault-ai.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, BrainCircuit, FileText, Paperclip, Send, Sparkles, Trash2, LoaderCircle, X, ShieldCheck, Plus, MessageSquareText, History, Download, CloudUpload, FileDown, RotateCcw, Copy, Pencil } from 'lucide-react'
+import { Bot, BrainCircuit, FileText, Paperclip, Send, Sparkles, Trash2, LoaderCircle, X, ShieldCheck, Plus, MessageSquareText, History, Download, CloudUpload, FileDown, RotateCcw, Copy, Pencil, Bold, Italic, Underline, List, ListOrdered, Heading1, Heading2, Undo2, Redo2, AlignLeft, AlignCenter, AlignRight } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import { listDriveFiles, downloadDriveFile, uploadDriveFile } from '../services/googleDrive'
 import type { DriveFile } from '../services/googleDrive'
@@ -62,6 +62,7 @@ export default function DocVaultAIPage() {
   const [activeReportId, setActiveReportId] = useState<string | null>(null)
   const [savingReport, setSavingReport] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const reportEditorRef = useRef<HTMLTextAreaElement>(null)
   const filesRequestRef = useRef(0)
   const historyRequestRef = useRef(0)
   const reportSaveQueueRef = useRef<Promise<void>>(Promise.resolve())
@@ -282,6 +283,58 @@ export default function DocVaultAIPage() {
     }
   }
 
+  function applyEditorFormat(kind: 'bold' | 'italic' | 'underline' | 'h1' | 'h2' | 'bullet' | 'numbered' | 'left' | 'center' | 'right' | 'undo' | 'redo') {
+    const editor = reportEditorRef.current
+    if (!editor) return
+    if (kind === 'undo' || kind === 'redo') {
+      document.execCommand(kind)
+      editor.focus()
+      return
+    }
+    const start = editor.selectionStart
+    const end = editor.selectionEnd
+    const selectedText = reportContent.slice(start, end)
+    const lineStart = reportContent.lastIndexOf('\\n', Math.max(0, start - 1)) + 1
+    const lineEndIndex = reportContent.indexOf('\\n', end)
+    const lineEnd = lineEndIndex === -1 ? reportContent.length : lineEndIndex
+    const line = reportContent.slice(lineStart, lineEnd)
+    let before = ''
+    let after = ''
+    let replacement = selectedText || 'your text'
+    if (kind === 'bold') { before = '**'; after = '**' }
+    if (kind === 'italic') { before = '*'; after = '*' }
+    if (kind === 'underline') { before = '<u>'; after = '</u>' }
+    if (kind === 'h1' || kind === 'h2') {
+      const prefix = kind === 'h1' ? '# ' : '## '
+      const nextLine = line.replace(/^#{1,3}\\s+/, '')
+      const next = prefix + (selectedText || nextLine || 'Heading')
+      const updated = reportContent.slice(0, lineStart) + next + reportContent.slice(lineEnd)
+      setReportContent(updated)
+      requestAnimationFrame(() => { editor.focus(); editor.setSelectionRange(lineStart, lineStart + next.length) })
+      return
+    }
+    if (kind === 'bullet' || kind === 'numbered') {
+      const prefix = kind === 'bullet' ? '- ' : '1. '
+      const next = line.split('\\n').map(item => item.trim() ? prefix + item.replace(/^([-*+]\\s+|\\d+[.)]\\s+)/, '') : item).join('\\n')
+      const updated = reportContent.slice(0, lineStart) + next + reportContent.slice(lineEnd)
+      setReportContent(updated)
+      requestAnimationFrame(() => { editor.focus(); editor.setSelectionRange(lineStart, lineStart + next.length) })
+      return
+    }
+    if (kind === 'left' || kind === 'center' || kind === 'right') {
+      setReportStatus('Text alignment is available in the Word-compatible DOCX export in a future editor upgrade. Use headings and lists for now.')
+      editor.focus()
+      return
+    }
+    const updated = reportContent.slice(0, start) + before + replacement + after + reportContent.slice(end)
+    setReportContent(updated)
+    requestAnimationFrame(() => {
+      editor.focus()
+      const cursor = start + before.length
+      editor.setSelectionRange(cursor, cursor + replacement.length)
+    })
+  }
+
   function downloadBlob(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
@@ -448,7 +501,14 @@ export default function DocVaultAIPage() {
             <button className="dva-action-secondary" disabled={!reportContent.trim() || savingReport} onClick={() => void saveReportToDrive('pdf')}><CloudUpload size={14}/> Save PDF to Drive</button>
           </div>
         </div>
-        <textarea className="dva-report-textarea" value={reportContent} onChange={event => setReportContent(event.target.value)} onBlur={() => persistCurrentReport()} placeholder="Your generated report will appear here. You can edit it before exporting."/>
+        <div className="dva-word-ribbon" role="toolbar" aria-label="Report formatting toolbar">
+          <div className="dva-word-group"><button type="button" title="Undo" aria-label="Undo" onClick={() => applyEditorFormat('undo')}><Undo2 size={16}/></button><button type="button" title="Redo" aria-label="Redo" onClick={() => applyEditorFormat('redo')}><Redo2 size={16}/></button></div>
+          <div className="dva-word-group"><button type="button" title="Heading 1" aria-label="Heading 1" onClick={() => applyEditorFormat('h1')}><Heading1 size={16}/></button><button type="button" title="Heading 2" aria-label="Heading 2" onClick={() => applyEditorFormat('h2')}><Heading2 size={16}/></button></div>
+          <div className="dva-word-group"><button type="button" title="Bold" aria-label="Bold" onClick={() => applyEditorFormat('bold')}><Bold size={16}/></button><button type="button" title="Italic" aria-label="Italic" onClick={() => applyEditorFormat('italic')}><Italic size={16}/></button><button type="button" title="Underline" aria-label="Underline" onClick={() => applyEditorFormat('underline')}><Underline size={16}/></button></div>
+          <div className="dva-word-group"><button type="button" title="Bulleted list" aria-label="Bulleted list" onClick={() => applyEditorFormat('bullet')}><List size={16}/></button><button type="button" title="Numbered list" aria-label="Numbered list" onClick={() => applyEditorFormat('numbered')}><ListOrdered size={16}/></button></div>
+          <div className="dva-word-group"><button type="button" title="Align left" aria-label="Align left" onClick={() => applyEditorFormat('left')}><AlignLeft size={16}/></button><button type="button" title="Center" aria-label="Center" onClick={() => applyEditorFormat('center')}><AlignCenter size={16}/></button><button type="button" title="Align right" aria-label="Align right" onClick={() => applyEditorFormat('right')}><AlignRight size={16}/></button></div>
+        </div>
+        <textarea ref={reportEditorRef} className="dva-report-textarea" value={reportContent} onChange={event => setReportContent(event.target.value)} onBlur={() => persistCurrentReport()} placeholder="Your generated report will appear here. Select text and use the formatting toolbar above."/>
         <div className="dva-report-footer"><span>{reportContent.trim() ? `${reportContent.trim().split(/\s+/).length.toLocaleString()} words` : 'No report generated yet'}</span><span>DOCX · PDF · Google Drive · Supabase report history</span></div>
       </div>
     </section> : <div className="dva-layout">
