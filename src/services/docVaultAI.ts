@@ -28,7 +28,8 @@ export interface OCRProgress {
 }
 
 const OLLAMA_URL = 'http://localhost:11434'
-const OLLAMA_MODEL = 'deepseek-r1:1.5b'
+const OLLAMA_MODEL_PREFERENCE = ['qwen2.5:7b', 'aya-expanse:8b', 'qwen2.5:3b', 'deepseek-r1:1.5b']
+let resolvedOllamaModel: string | null = null
 const MAX_DOCUMENT_CHARS = 24_000
 const MAX_OUTPUT_TOKENS = 1024
 const MAX_OCR_PDF_PAGES = 30
@@ -169,6 +170,28 @@ async function extractDocumentText(
   return extracted
 }
 
+async function resolveOllamaModel(): Promise<string> {
+  if (resolvedOllamaModel) return resolvedOllamaModel
+  try {
+    const response = await fetch(`${OLLAMA_URL}/api/tags`)
+    if (!response.ok) throw new Error('Could not list local Ollama models.')
+    const data = await response.json()
+    const installed = (Array.isArray(data?.models) ? data.models : [])
+      .map((item: { name?: string }) => String(item?.name || ''))
+    const match = OLLAMA_MODEL_PREFERENCE.find(preferred =>
+      installed.some(name => name === preferred || name.startsWith(`${preferred.split(':')[0]}:`)),
+    )
+    if (match) {
+      resolvedOllamaModel = installed.find(name => name === match || name.startsWith(`${match.split(':')[0]}:`)) || match
+      return resolvedOllamaModel
+    }
+    throw new Error('No recommended multilingual model is installed.')
+  } catch (error) {
+    if (error instanceof Error && error.message === 'No recommended multilingual model is installed.') throw error
+    throw new Error('Cannot connect to Ollama. Start Ollama and ensure browser access is configured for http://localhost:11434.')
+  }
+}
+
 export async function askDocVaultAI(args: {
   provider?: AIProvider
   prompt: string
@@ -205,13 +228,19 @@ export async function askDocVaultAI(args: {
     { role: 'user', content: args.prompt },
   ]
 
+  let model: string
+  try {
+    model = await resolveOllamaModel()
+  } catch {
+    throw new Error('A stronger Malayalam-capable model is required. In PowerShell, run: ollama pull qwen2.5:7b. Then retry the report. Doc Vault will automatically select it.')
+  }
   let response: Response
   try {
     response = await fetch(`${OLLAMA_URL}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: OLLAMA_MODEL,
+        model,
         messages,
         stream: false,
         think: false,
@@ -239,9 +268,9 @@ export async function askDocVaultAI(args: {
   if (!answer) {
     const doneReason = data?.done_reason ? ` (reason: ${data.done_reason})` : ''
     throw new Error(
-      `Ollama returned an empty response${doneReason}. Confirm that ${OLLAMA_MODEL} is installed and try again.`,
+      `Ollama returned an empty response${doneReason}. Confirm that ${model} is installed and try again.`,
     )
   }
 
-  return { answer, provider: 'ollama', model: OLLAMA_MODEL }
+  return { answer, provider: 'ollama', model }
 }
