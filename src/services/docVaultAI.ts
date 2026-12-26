@@ -225,7 +225,7 @@ export async function askDocVaultAI(args: {
     })
   } catch {
     throw new Error(
-      'Cannot connect to Ollama. Start Ollama and ensure browser access is configured for http://localhost:5173.',
+      'Cannot connect to Ollama. Start Ollama and ensure browser access is configured for http://localhost:11434.',
     )
   }
 
