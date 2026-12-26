@@ -378,6 +378,9 @@ export default function DocVaultAIPage() {
     canvas.height = pageHeight
     let ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Could not initialise the PDF page renderer.')
+    // JPEG does not preserve transparency; paint every page white before text.
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, pageWidth, pageHeight)
     let y = margin
     const newPage = () => {
       pages.push(canvas)
@@ -386,6 +389,8 @@ export default function DocVaultAIPage() {
       canvas.height = pageHeight
       ctx = canvas.getContext('2d')
       if (!ctx) throw new Error('Could not initialise the PDF page renderer.')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, pageWidth, pageHeight)
       y = margin
     }
     const cleanInline = (value: string) => value
