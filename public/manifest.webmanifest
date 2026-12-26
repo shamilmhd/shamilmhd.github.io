@@ -38,5 +38,25 @@
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "/Screenshot%20(438).jpg",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Doc Vault desktop dashboard"
+    },
+    {
+      "src": "/Screenshot%20(439).jpg",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Doc Vault desktop files"
+    },
+    {
+      "src": "/WhatsApp%20Image%202026-12-27%20at%201.01.16%20AM.jpeg",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Doc Vault mobile dashboard"
+    }
   ]
 }
