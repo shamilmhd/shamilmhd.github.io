@@ -351,58 +351,107 @@ export default function DocVaultAIPage() {
     downloadBlob(createReportDocx(reportTitle, reportContent), `${safeFileName(reportTitle)}.docx`)
   }
 
-  function createReportPdf(): Blob {
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
-    const pageWidth = pdf.internal.pageSize.getWidth()
-    const pageHeight = pdf.internal.pageSize.getHeight()
-    const margin = 20
-    const maxWidth = pageWidth - margin * 2
-    const bottom = pageHeight - 18
-    let y = 22
+  async function createReportPdf(): Promise<Blob> {
+    // Load a Unicode Malayalam font before drawing text. Canvas uses the browser's
+    // shaping engine, which handles Malayalam conjuncts and vowel signs correctly.
+    const fontHref = 'https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;700&display=swap'
+    if (!document.querySelector('link[data-docvault-malayalam-font]')) {
+      const link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = fontHref
+      link.dataset.docvaultMalayalamFont = 'true'
+      document.head.appendChild(link)
+    }
+    await Promise.race([
+      document.fonts.load('16px "Noto Sans Malayalam"'),
+      new Promise(resolve => window.setTimeout(resolve, 8000)),
+    ])
+    await document.fonts.ready
 
-    const writeWrapped = (value: string, fontSize: number, bold: boolean, indent = 0, gapAfter = 2) => {
-      pdf.setFont('helvetica', bold ? 'bold' : 'normal')
-      pdf.setFontSize(fontSize)
-      const lines = pdf.splitTextToSize(value, maxWidth - indent)
-      const lineHeight = fontSize * 0.48
-      for (const line of lines) {
-        if (y + lineHeight > bottom) {
-          pdf.addPage()
-          y = 20
-        }
-        pdf.text(line, margin + indent, y)
+    const pageWidth = 1240
+    const pageHeight = 1754
+    const margin = 112
+    const contentWidth = pageWidth - margin * 2
+    const pages: HTMLCanvasElement[] = []
+    let canvas = document.createElement('canvas')
+    canvas.width = pageWidth
+    canvas.height = pageHeight
+    let ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Could not initialise the PDF page renderer.')
+    let y = margin
+    const newPage = () => {
+      pages.push(canvas)
+      canvas = document.createElement('canvas')
+      canvas.width = pageWidth
+      canvas.height = pageHeight
+      ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('Could not initialise the PDF page renderer.')
+      y = margin
+    }
+    const cleanInline = (value: string) => value
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/__(.*?)__/g, '$1')
+      .replace(/\*(.*?)\*/g, '$1')
+      .replace(/_(.*?)_/g, '$1')
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/<u>(.*?)<\/u>/gi, '$1')
+      .replace(/\\\\/g, '\\')
+    const drawParagraph = (value: string, size: number, weight: number, indent = 0, gap = 22) => {
+      if (!ctx) return
+      ctx.font = `${weight} ${size}px "Noto Sans Malayalam", "Noto Sans", sans-serif`
+      ctx.fillStyle = '#172033'
+      const words = value.split(/\s+/)
+      const lines: string[] = []
+      let line = ''
+      for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word
+        if (line && ctx.measureText(candidate).width > contentWidth - indent) {
+          lines.push(line)
+          line = word
+        } else line = candidate
+      }
+      if (line) lines.push(line)
+      const lineHeight = Math.ceil(size * 1.65)
+      for (const item of lines) {
+        if (y + lineHeight > pageHeight - margin) newPage()
+        if (!ctx) return
+        ctx.font = `${weight} ${size}px "Noto Sans Malayalam", "Noto Sans", sans-serif`
+        ctx.fillText(item, margin + indent, y)
         y += lineHeight
       }
-      y += gapAfter
+      y += gap
     }
 
-    writeWrapped(reportTitle || 'Untitled Report', 20, true, 0, 8)
-    for (const rawLine of reportContent.split(/\r?\n/)) {
-      const line = rawLine.trim()
-      if (!line) {
-        y += 3
-        continue
-      }
+    drawParagraph(reportTitle || 'Untitled Report', 38, 700, 0, 48)
+    const lines = reportContent.replace(/\r/g, '').split('\n')
+    let inFence = false
+    for (const raw of lines) {
+      const line = raw.trim()
+      if (/^```/.test(line)) { inFence = !inFence; continue }
+      if (!line || line === '---' || line === '***') { y += 12; continue }
+      if (inFence) { drawParagraph(cleanInline(line), 21, 400, 18, 10); continue }
       const heading = /^(#{1,3})\s+(.+)$/.exec(line)
-      const bullet = /^[-*+]\s+/.test(line)
-      const numbered = /^(\d+)[.)]\s+/.exec(line)
-      const text = line
-        .replace(/^#{1,3}\s+/, '')
-        .replace(/^[-*+]\s+/, '• ')
-      const fontSize = heading ? (heading[1].length === 1 ? 16 : heading[1].length === 2 ? 13 : 11) : 10.5
-      if (heading && y + fontSize * 0.7 > bottom) {
-        pdf.addPage()
-        y = 20
-      }
-      writeWrapped(numbered ? line : text, fontSize, Boolean(heading), bullet ? 3 : 0, heading ? 4 : 2)
+      const bullet = /^[-*+]\s+(.+)$/.exec(line)
+      const numbered = /^(\d+)[.)]\s+(.+)$/.exec(line)
+      const value = cleanInline(heading?.[2] || bullet?.[1] || numbered?.[2] || line)
+      if (heading) drawParagraph(value, heading[1].length === 1 ? 31 : heading[1].length === 2 ? 27 : 24, 700, 0, 24)
+      else if (bullet) drawParagraph(`•  ${value}`, 21, 400, 18, 10)
+      else if (numbered) drawParagraph(`${numbered[1]}.  ${value}`, 21, 400, 18, 10)
+      else drawParagraph(value, 21, 400, 0, 12)
     }
+    pages.push(canvas)
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
+    pages.forEach((page, index) => {
+      if (index) pdf.addPage()
+      pdf.addImage(page.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST')
+    })
     return pdf.output('blob')
   }
 
   function exportPdf() {
     if (!reportContent.trim()) return
-    downloadBlob(createReportPdf(), `${safeFileName(reportTitle)}.pdf`)
-    setReportStatus('PDF generated and downloaded.')
+    void createReportPdf().then(blob => { downloadBlob(blob, `${safeFileName(reportTitle)}.pdf`); setReportStatus('PDF generated and downloaded with Malayalam font support.') }).catch(caught => setReportError(caught instanceof Error ? caught.message : 'Could not generate the PDF.'))
   }
 
   async function saveReportToDrive(format: 'docx' | 'pdf') {
@@ -414,7 +463,7 @@ export default function DocVaultAIPage() {
       const mimeType = format === 'docx'
         ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         : 'application/pdf'
-      const blob = format === 'docx' ? createReportDocx(reportTitle, reportContent) : createReportPdf()
+      const blob = format === 'docx' ? createReportDocx(reportTitle, reportContent) : await createReportPdf()
       const file = new File([blob], `${safeFileName(reportTitle)}.${format}`, { type: mimeType })
       const result = await uploadDriveFile(file)
       if (!result?.file?.id) throw new Error('Google Drive did not confirm that the file was saved.')
