@@ -255,7 +255,7 @@ export default function DocVaultAIPage() {
       const documents = await getSelectedDocuments()
       const chosen = reportTemplates.find(item => item.id === template) ?? reportTemplates[0]
       const promptText = [
-        'Generate a complete, accurate, source-grounded report in Markdown. Read and understand every supplied document before writing.',
+        'Generate a concise, accurate, source-grounded report in Markdown. Read and understand the supplied document before writing. Prefer clear, useful sections over unnecessary length.',
         `REPORT TITLE: ${reportTitle || 'Untitled Report'}`,
         `REPORT TYPE: ${chosen.label}`,
         'SOURCE-ADAPTIVE STRUCTURE: First identify what each source document actually is (for example CV/resume, incident record, meeting minutes, research paper, policy or dataset). Tailor the report to that document type and the requested title. Do not force generic sections such as purpose, background or recommendations when the source does not support them. For a CV, summarise the candidate profile, education, experience, skills and evidenced achievements. For an incident report, report the incident facts and response. Never treat a CV as a disaster/incident report.',
@@ -264,7 +264,7 @@ export default function DocVaultAIPage() {
         chosen.instruction,
         'Use only facts supported by the supplied source documents. Do not invent dates, statistics, names, quotations, citations, decisions or action owners.',
         'Clearly mark missing information as [Not specified in source documents]. Preserve important figures and units. Include a concise source documents section at the end.',
-        'Use clear numbered headings and useful bullet lists. Avoid mentioning that you are an AI.',
+        'Use 4–7 relevant headings and concise bullet points. Avoid repetition, filler, and mentioning that you are an AI. Do not force a fixed section count.',
         reportInstructions ? `ADDITIONAL INSTRUCTIONS: ${reportInstructions}` : '',
         reportLanguage === 'ml'
           ? 'FINAL LANGUAGE CHECK: Before responding, verify that every section is in Malayalam. Rewrite any English explanatory sentence in Malayalam. Do not return an English report.'
@@ -292,7 +292,7 @@ export default function DocVaultAIPage() {
           provider: 'ollama',
           prompt: [
             'Regenerate the report from the attached source documents. The previous attempt was rejected because: ' + qualityIssue,
-            'Do not translate or paraphrase the rejected attempt. Re-read the source documents and write a new report containing only verifiable information from them.',
+            'Do not translate or paraphrase the rejected attempt. Re-read the source documents and write a concise replacement containing only verifiable information from them.',
             'Identify the source document type and tailor the report structure to it. Never invent details, repeat lines or fill space with generic headings.',
             `REPORT TITLE: ${reportTitle || 'Untitled Report'}`,
             `REPORT TYPE: ${chosen.label}`,
