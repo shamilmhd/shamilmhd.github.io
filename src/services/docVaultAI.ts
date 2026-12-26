@@ -178,12 +178,13 @@ async function resolveOllamaModel(): Promise<string> {
     const data = await response.json()
     const installed = (Array.isArray(data?.models) ? data.models : [])
       .map((item: { name?: string }) => String(item?.name || ''))
-    const match = OLLAMA_MODEL_PREFERENCE.find(preferred =>
-      installed.some(name => name === preferred || name.startsWith(`${preferred.split(':')[0]}:`)),
+    const match: string | undefined = OLLAMA_MODEL_PREFERENCE.find((preferred: string) =>
+      installed.some((name: string) => name === preferred || name.startsWith(`${preferred.split(':')[0]}:`)),
     )
     if (match) {
-      resolvedOllamaModel = installed.find(name => name === match || name.startsWith(`${match.split(':')[0]}:`)) || match
-      return resolvedOllamaModel
+      const selected: string = installed.find((name: string) => name === match || name.startsWith(`${match.split(':')[0]}:`)) || match
+      resolvedOllamaModel = selected
+      return selected
     }
     throw new Error('No recommended multilingual model is installed.')
   } catch (error) {
