@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.shamilmhd.docvault",
+      "sha256_cert_fingerprints": [
+        "D4:F1:04:F2:F6:7B:14:01:06:37:51:DD:47:14:83:EA:54:F6:77:D3:8D:ED:3E:71:D9:9D:E4:3A:EB:3C:E2:AF"
+      ]
+    }
+  }
+]
