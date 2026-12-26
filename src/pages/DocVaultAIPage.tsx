@@ -50,6 +50,7 @@ export default function DocVaultAIPage() {
   const [template, setTemplate] = useState('executive')
   const [reportTitle, setReportTitle] = useState('Untitled Report')
   const [reportInstructions, setReportInstructions] = useState('')
+  const [reportLanguage, setReportLanguage] = useState<'en' | 'ml' | 'en-ml'>('en')
   const [reportContent, setReportContent] = useState('')
   const [generatingReport, setGeneratingReport] = useState(false)
   const [reportStatus, setReportStatus] = useState('')
@@ -242,6 +243,7 @@ export default function DocVaultAIPage() {
         'Generate a complete, professionally structured report in Markdown.',
         `REPORT TITLE: ${reportTitle || 'Untitled Report'}`,
         `REPORT TYPE: ${chosen.label}`,
+        `OUTPUT LANGUAGE: ${reportLanguage === 'ml' ? 'Malayalam. Write the entire report in Malayalam, including headings, summaries, recommendations and source section. Preserve names, dates, figures and technical terms accurately.' : reportLanguage === 'en-ml' ? 'Bilingual English and Malayalam. Present each major section in English followed by its Malayalam equivalent.' : 'English. Write the entire report in English.'}`,
         chosen.instruction,
         'Use only facts supported by the supplied source documents. Do not invent dates, statistics, names, quotations, citations, decisions or action owners.',
         'Clearly mark missing information as [Not specified in source documents]. Preserve important figures and units. Include a concise source documents section at the end.',
@@ -425,7 +427,7 @@ export default function DocVaultAIPage() {
           <label>Report title<input value={reportTitle} onChange={event => setReportTitle(event.target.value)} placeholder="Enter report title"/></label>
           <label>Report template<select value={template} onChange={event => setTemplate(event.target.value)}>{reportTemplates.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}</select></label>
           <label>Additional instructions<textarea rows={4} value={reportInstructions} onChange={event => setReportInstructions(event.target.value)} placeholder="Add scope, audience, preferred structure or specific requirements…"/></label>
-          <div className="dva-report-source"><strong>Source documents</strong><p>{selected.length ? selected.map(file => file.name).join(' · ') : 'No source documents selected. Add documents using the picker below.'}</p><button type="button" onClick={() => setShowPicker(true)}><Plus size={14}/> Choose Drive documents</button></div>
+          <div className="dva-report-source"><strong>Source documents</strong><p>{selected.length ? selected.map(file => file.name).join(' · ') : 'No source documents selected. Add documents using the picker below.'}</p><button type="button" onClick={() => setShowPicker(true)}><Plus size={14}/> Choose Drive documents</button><label htmlFor="dva-report-language">Report language</label><select id="dva-report-language" value={reportLanguage} onChange={event => setReportLanguage(event.target.value as 'en' | 'ml' | 'en-ml')}><option value="en">English</option><option value="ml">Malayalam</option><option value="en-ml">English + Malayalam</option></select></div>
           <button className="dva-generate-button" disabled={generatingReport || !selected.length} onClick={() => void generateReport()}>{generatingReport ? <LoaderCircle size={16} className="spin"/> : <Sparkles size={16}/>} {generatingReport ? 'Generating report…' : 'Generate report with DeepSeek'}</button>
           {reportStatus && <p className="dva-report-status">{reportStatus}</p>}
           {reportError && <p className="dva-error">{reportError}</p>}
